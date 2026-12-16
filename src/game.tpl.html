@@ -128,7 +128,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <p class="ed-msg" id="ed-msg"></p>
 <p class="ed-tip">Make yourself, or anyone in the pod. Works best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
 <div class="ed-drop" id="ed-drop" tabindex="0"><strong>Paste a photo here</strong><span>or</span><label class="pick">Choose photo<input type="file" id="ed-file" accept="image/*" hidden></label></div>
-<h4>Colors</h4>
+<h4>No photo? Design one</h4>
+<div class="ed-quick" style="justify-content:flex-start"><button type="button" data-new="person">A person</button><button type="button" data-new="animal">An animal</button><button type="button" data-new="alien">An alien</button></div>
+<h4>Colors (for photos)</h4>
 <div class="ed-grid">
 <label>Face color<select id="ed-face0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-face0" value="#ff6fb5" hidden></label>
 <label>Trim color<select id="ed-acc0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-acc0" value="#ffffff" hidden></label>
@@ -137,7 +139,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div>
 <div id="ed-tap" hidden><p id="ed-taphint" style="font-weight:700"></p><canvas id="ed-pic"></canvas><div class="ed-btns"><button type="button" class="ghost" id="ed-redo">Start taps over</button></div></div>
 <div id="ed-tune" hidden><canvas id="ed-prev" width="360" height="360"></canvas>
-<div class="ed-quick">
+<div class="ed-quick" id="ed-quickp">
 <button type="button" class="ghost" data-q="hat">Add hat</button>
 <button type="button" class="ghost" data-q="beard">Add beard</button>
 <button type="button" class="ghost" data-q="stache">Add mustache</button>
@@ -145,24 +147,35 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <button type="button" class="ghost" data-q="shorter">Hair shorter</button>
 <button type="button" class="ghost" data-q="glasses">Glasses</button>
 </div>
+<div class="ed-quick" id="ed-quickc" hidden><button type="button" class="ghost" id="ed-shuffle">Shuffle</button></div>
 <div class="ed-grid ed-colors">
+<label class="wide">What is it?<select id="ed-kind"><option value="">A person</option><option value="animal">An animal</option><option value="alien">An alien</option></select></label>
 <label class="wide">Name<input type="text" id="ed-name" maxlength="16" placeholder="First name or nickname"></label>
 <label>Face color<input type="color" id="ed-face"></label>
 <label>Trim color<input type="color" id="ed-accent"></label>
 </div>
+<div class="ed-grid" id="ed-creature" style="margin-top:10px">
+<label>Ears<select id="ed-ears"><option value="">None</option><option value="pointy">Pointy</option><option value="floppy">Floppy</option><option value="bunny">Bunny</option><option value="round">Round</option><option value="fin">Horns</option></select></label>
+<label>Nose<select id="ed-snout"><option value="">None</option><option value="dog">Doggy</option><option value="cat">Kitty</option><option value="pig">Piggy</option><option value="bear">Bear</option><option value="beak">Beak</option></select></label>
+<label>Antennae<select id="ed-ant"><option value="">No</option><option value="1">Yes</option></select></label>
+<label>Third eye<select id="ed-eye3"><option value="">No</option><option value="1">Yes</option></select></label>
+<label class="wide">Spots<select id="ed-spots"><option value="">None</option><option value="dark">Dark spots</option><option value="light">Light spots</option></select></label>
+</div>
 <details class="ed-more"><summary>More options</summary>
 <div class="ed-grid">
-<label class="wide">Face shape<select id="ed-shape"><option value="oval">Long oval</option><option value="thin">Thin</option><option value="egg">Egg</option><option value="pill">Pill</option><option value="squircle">Wide square</option><option value="chisel">Chiseled</option><option value="octagon">Octagon</option><option value="shield">Shield</option><option value="bell">Bell</option><option value="blob">Round</option></select></label>
-<label>Hair<select id="ed-hair"><option value="short">Short</option><option value="swept">Tall, swept up</option><option value="crop">Buzz</option><option value="side">Side part</option><option value="curly">Curly</option><option value="wavy">Wavy</option><option value="medwavy">Medium wavy</option><option value="long">Long</option><option value="tousled">Messy</option><option value="bald">Bald</option></select></label>
-<label>Hair color<input type="color" id="ed-hc"></label>
-<label>Beard<select id="ed-facial"><option value="">None</option><option value="stubble">Stubble</option><option value="mustache">Mustache</option><option value="goatee">Goatee</option><option value="beard">Beard</option><option value="bigbeard">Big beard</option><option value="longbeard">Long beard</option></select></label>
-<label>Beard color<input type="color" id="ed-fc"></label>
+<label class="wide">Face shape<select id="ed-shape"><option value="oval">Long oval</option><option value="thin">Thin</option><option value="egg">Egg</option><option value="pill">Pill</option><option value="squircle">Wide square</option><option value="chisel">Chiseled</option><option value="octagon">Octagon</option><option value="shield">Shield</option><option value="bell">Bell</option><option value="blob">Round</option><option value="scallop">Wiggly</option></select></label>
+<label>Eyes<select id="ed-eyes"><option value="happy">Happy</option><option value="normal">Normal</option><option value="calm">Sleepy</option><option value="wide">Big</option><option value="squint">Squinty</option></select></label>
+<label>Mouth<select id="ed-mouth"><option value="grin">Big grin</option><option value="smile">Smile</option><option value="toothy">Toothy</option><option value="smirk">Smirk</option><option value="open">Laughing</option><option value="oh">Oh!</option><option value="tongue">Tongue out</option><option value="flat">Meh</option></select></label>
+<label class="ed-p">Hair<select id="ed-hair"><option value="short">Short</option><option value="swept">Tall, swept up</option><option value="crop">Buzz</option><option value="side">Side part</option><option value="curly">Curly</option><option value="wavy">Wavy</option><option value="medwavy">Medium wavy</option><option value="long">Long</option><option value="tousled">Messy</option><option value="bald">Bald</option></select></label>
+<label class="ed-p">Hair color<input type="color" id="ed-hc"></label>
+<label class="ed-p">Beard<select id="ed-facial"><option value="">None</option><option value="stubble">Stubble</option><option value="mustache">Mustache</option><option value="goatee">Goatee</option><option value="beard">Beard</option><option value="bigbeard">Big beard</option><option value="longbeard">Long beard</option></select></label>
+<label class="ed-p">Beard color<input type="color" id="ed-fc"></label>
 <label class="wide">Glasses<select id="ed-glasses"><option value="">None</option><option value="round">Round</option><option value="rect">Rectangle</option><option value="thick">Thick frames</option><option value="sun">Sunglasses</option></select></label>
 <label>Hat<select id="ed-hat"><option value="">No hat</option><option value="cap">Baseball cap</option><option value="knit">Knit hat</option><option value="beret">Beret</option></select></label>
 <label id="ed-hatcrow">Hat color<input type="color" id="ed-hatc"></label>
 </div>
 </details>
-<div class="ed-btns"><button type="button" class="ghost" id="ed-back">Different photo</button><button type="button" id="ed-save">Add to pod</button></div></div>
+<div class="ed-btns"><button type="button" class="ghost" id="ed-back">Start over</button><button type="button" id="ed-save">Add to pod</button></div></div>
 </div></div>
 <div class="ed" id="pp" hidden><div class="panel">
 <div class="ed-head"><h3>Pods</h3><button type="button" class="ghost" id="pp-close">Close</button></div>
@@ -178,7 +191,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed-btns"><button type="button" class="ghost" id="pp-delete">Delete this pod</button></div></div>
 <div class="ed-btns"><button type="button" class="ghost" id="pp-leave">Leave this pod</button></div></div>
 <div id="pp-otherwrap"><h4>Your other pods</h4><div id="pp-list"></div></div>
-<h4>Start a new pod</h4><form id="pp-new" style="display:flex;flex-direction:column;gap:8px"><input type="text" id="pp-newname" maxlength="40" placeholder="Pod name, like “The Smiths”" aria-label="Pod name"><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-newpass" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Pod password (you pick)" aria-label="Pod password" style="flex:1"><button type="submit">Start</button></div></form>
+<h4>Start a new pod</h4><form id="pp-new" style="display:flex;flex-direction:column;gap:8px"><input type="text" id="pp-newname" maxlength="40" placeholder="Pod name, like “The Smiths”" aria-label="Pod name"><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-newpass" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Pod password (you pick)" aria-label="Pod password" style="flex:1"></div><label class="ed-small" style="display:flex;gap:8px;align-items:center;margin:0">Start with<select id="pp-theme" style="flex:1"><option value="animals">Animals</option><option value="aliens">Aliens</option><option value="mix">A mix of both</option></select></label><button type="submit">Start the pod</button></form>
 <h4>Join a pod</h4><form class="pp-form" id="pp-join"><input type="text" id="pp-code" placeholder="Paste an invite link" aria-label="Invite link or code"><button type="submit">Join</button></form>
 </div></div>
 <div class="ed" id="lock" hidden><div class="panel">

@@ -26,10 +26,11 @@ function setCast(list,lavender){
   for(const k in sprites)delete sprites[k];cast();
 }
 function applyPod(){
-  if(!POD){setCast(SAMPLES.slice(),false);LB.all=sortTrim(lsGet(LSK,[]));LB.week=[];podUI();renderLB();return}
+  if(!POD){setCast(THEMES.mix.list.slice(),false);LB.all=sortTrim(lsGet(LSK,[]));LB.week=[];podUI();renderLB();return}
   const members=(Array.isArray(POD.members)?POD.members:[]).map(m=>{const t=frClean({...(m.toon||{}),name:m.name});t.mid=m.id;t.mine=!!m.mine;return t});
   const real=(POD.preset==='lavender'?LAVENDER.slice():[]).concat(members);
-  setCast(real.concat(SAMPLES.slice(0,Math.max(0,8-real.length))),POD.preset==='lavender');
+  const stand=(THEMES[POD.theme]||THEMES.animals).list;
+  setCast(real.concat(stand.slice(0,Math.max(0,8-real.length))),POD.preset==='lavender');
   const rows=a=>sortTrim((Array.isArray(a)?a:[]).map(x=>({name:String(x.name||''),score:Number(x.score)||0,at:Date.parse(x.created_at)||0})));
   LB.all=rows(POD.all);LB.week=rows(POD.week);podUI();renderLB();
 }
@@ -38,8 +39,8 @@ function podUI(){
   $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';
   $('startPod').hidden=!!POD;$('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
   $('go').classList.toggle('ghost',!POD);
-  $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Sample snoods';
-  $('castNote').textContent=POD?(real<8?'Sample snoods fill in until the pod has 8 of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
+  $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Stand-ins';
+  $('castNote').textContent=POD?(real<8?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
   if(state==='menu'){
     $('ovT').textContent=POD?POD.name:'Snoods with Friends';
     $('ovP').textContent=!POD?'Turn your people into snoods. Start a pod, send the link to your family or friends, and fight for the high score.'
@@ -128,7 +129,7 @@ function ppRender(){
 $('pp-new').addEventListener('submit',async e=>{e.preventDefault();const name=$('pp-newname').value.trim(),pass=$('pp-newpass').value;
   if(!name){$('pp-newname').focus();return}if(pass.trim().length<4){$('pp-msg').textContent='Pick a pod password, at least 4 letters or numbers.';$('pp-newpass').focus();return}
   const b=$('pp-new').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
-  try{const code=await rpc('create_pod',{p_name:name,p_pass:pass,p_key:KEY});track('pod','');$('pp-newname').value='';$('pp-newpass').value='';
+  try{const code=await rpc('create_pod',{p_name:name,p_pass:pass,p_key:KEY,p_theme:$('pp-theme').value});track('pod','');$('pp-newname').value='';$('pp-newpass').value='';
     if(await openPod(code)){$('pp').hidden=true;toast('Pod started! Make your snood, then invite your people.');frOpen()}}
   catch(err){$('pp-msg').textContent=err.message}b.disabled=false});
 $('pp-join').addEventListener('submit',async e=>{e.preventDefault();const code=codeOf($('pp-code').value);

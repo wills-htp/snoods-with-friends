@@ -10,10 +10,10 @@ A **pod** is a group: a family, a friend crew, the office. Each pod has its own 
 - **Start a pod:** tap *Start a pod*, give it a name and a password. You get a link like `.../#pod=k7f3xq9mab`.
 - **Private by default:** every pod is private. Joining takes the invite link **and** the pod password, once per phone. Without both, you can't see the pod's name, snoods or scores. 10 wrong passwords in an hour locks the pod for an hour.
 - **Invite:** tap *Invite people* and send the link; tell them the password yourself (in person or in a separate message).
-- **Make a snood:** pick a photo, tap both eyes and the chin, and the game builds a cartoon from it. **The photo never leaves the phone** and is dropped from memory as soon as the cartoon is made. Only the cartoon recipe and a first name or nickname are saved.
+- **Make a snood:** from a photo (tap both eyes and the chin and the game builds a cartoon), or design one from scratch: a person, an animal or an alien. **The photo never leaves the phone** and is dropped from memory as soon as the cartoon is made. Only the cartoon recipe and a first name or nickname are saved.
 - **Whoever starts the pod** can remove any snood, change the password (and optionally make everyone else type the new one), or delete the pod with all its snoods and scores.
 - **More than one pod:** the phone remembers its pods; switch from the pod button at the top of the menu.
-- If a pod has fewer than 8 snoods, sample snoods (Mochi, Pickle, Zest...) fill in, in colors the pod's own snoods don't use.
+- **Stand-ins:** every pod starts full of animal or alien stand-ins (picked when the pod starts: animals, aliens or a mix). Each snood the pod adds replaces one.
 - **Lavender Boys** is a pod with the whole original crew built in, plus Gilles and the crew's roof messages. Other pods get the Zapper instead of Gilles.
 
 The privacy statement is `privacy.html`, linked from the menu, the snood maker and the password screen.

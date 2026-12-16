@@ -21,17 +21,34 @@ const LAVENDER=[
  {name:'Sam',color:'#f5d31f',face:'#f5d31f',accent:'#1a1a1d',shape:'oval',hat:'cap',hatc:'#2e3236',hair:'side',hc:'#4a3a2e',facial:'mustache',fc:'#5a4636',mouth:'smile',eyes:'calm',browW:5,brow:'#3a2a20'},
  {name:'Andros',color:'#2f6fe0',face:'#2f6fe0',accent:'#ff8a1f',shape:'oval',hair:'tightcurl',hc:'#1a1412',facial:'beard',fc:'#1a1412',mouth:'smirk',eyes:'calm',browW:6,brow:'#1a1412'},
 ];
-// Sample snoods: not anybody, just filler so a small pod still has enough faces to play.
-const SAMPLES=[
- {name:'Mochi',color:'#ff6fb5',face:'#ff6fb5',accent:'#ffffff',shape:'blob',hair:'bald',mouth:'grin',eyes:'happy',noBrow:true,filler:true},
- {name:'Pickle',color:'#3fb34f',face:'#3fb34f',accent:'#ffffff',shape:'thin',hair:'tousled',hc:'#24521c',mouth:'tongue',eyes:'wide',browW:5,brow:'#24521c',filler:true},
- {name:'Blueberry',color:'#2f7de1',face:'#2f7de1',accent:'#ffd96a',shape:'squircle',hat:'knit',hatc:'#ffd96a',mouth:'oh',eyes:'normal',browW:5,filler:true},
- {name:'Zest',color:'#f5c518',face:'#f5c518',accent:'#2b2b30',shape:'egg',hair:'swept',hc:'#5b2a9e',glasses:'sun',mouth:'smirk',eyes:'normal',browW:5,brow:'#5b2a9e',filler:true},
- {name:'Taffy',color:'#ff8a1f',face:'#ff8a1f',accent:'#ffffff',shape:'scallop',hair:'curly',hc:'#ffe17a',mouth:'smile',eyes:'happy',browW:5,brow:'#a8641a',filler:true},
- {name:'Plum',color:'#8a5cf0',face:'#8a5cf0',accent:'#ffffff',shape:'bell',hair:'bowl',hc:'#2d1556',mouth:'toothy',eyes:'squint',browW:5,brow:'#2d1556',filler:true},
- {name:'Cherry',color:'#e8453c',face:'#e8453c',accent:'#ffffff',shape:'octagon',hat:'beret',hatc:'#1d1d22',facial:'mustache',fc:'#1d1d22',mouth:'smile',eyes:'calm',browW:5,brow:'#1d1d22',filler:true},
- {name:'Chrome',color:'#c3cad2',face:'#c3cad2',accent:'#2f7de1',pattern:'metal',shape:'chisel',hair:'buzz',hc:'#5d6b7a',glasses:'thick',mouth:'flat',eyes:'normal',browW:5,brow:'#5d6b7a',filler:true},
-];
+// Stand-in characters: every pod starts full of these, and each snood the pod adds replaces one.
+// Never people: animals and aliens only.
+const A=(o)=>({kind:'animal',accent:'#ffffff',browW:4,noBrow:true,hair:'none',filler:true,...o,color:o.face});
+const X=(o)=>({kind:'alien',accent:'#ffffff',browW:4,noBrow:true,hair:'none',filler:true,...o,color:o.face});
+const THEMES={
+  animals:{label:'Animals',list:[
+    A({name:'Biscuit',face:'#ff8a1f',shape:'egg',ears:'floppy',earc:'#8a4a1a',snout:'dog',mouth:'tongue',eyes:'happy'}),
+    A({name:'Whiskers',face:'#8a5cf0',shape:'squircle',ears:'pointy',earIn:'#ffb3e0',snout:'cat',mouth:'smile',eyes:'calm'}),
+    A({name:'Clover',face:'#8fd3ff',shape:'egg',ears:'bunny',snout:'cat',mouth:'toothy',eyes:'happy'}),
+    A({name:'Honey',face:'#f5c518',shape:'blob',ears:'round',snout:'bear',snoutc:'#fff1c2',mouth:'grin',eyes:'happy'}),
+    A({name:'Truffle',face:'#ff6fb5',shape:'blob',ears:'pointy',earIn:'#ff9fcf',snout:'pig',snoutc:'#ffa3cc',mouth:'smile',eyes:'normal'}),
+    A({name:'Ribbit',face:'#3fb34f',shape:'squircle',eye3:false,mouth:'grin',eyes:'wide',spots:'#2a8a3a'}),
+    A({name:'Bao',face:'#eef1f4',shape:'blob',ears:'round',earc:'#222226',earIn:'#444',snout:'bear',snoutc:'#ffffff',mouth:'smile',eyes:'normal',spots:''}),
+    A({name:'Rusty',face:'#e8453c',shape:'shield',ears:'pointy',earIn:'#ffffff',snout:'dog',snoutc:'#ffffff',mouth:'smirk',eyes:'calm'}),
+  ]},
+  aliens:{label:'Aliens',list:[
+    X({name:'Zorp',face:'#3fb34f',shape:'blob',antennae:true,eye3:true,mouth:'open',eyes:'wide'}),
+    X({name:'Blip',face:'#2f7de1',shape:'squircle',antennae:true,antc:'#ff6fb5',mouth:'oh',eyes:'normal'}),
+    X({name:'Quix',face:'#8a5cf0',shape:'bell',ears:'fin',eye3:true,mouth:'toothy',eyes:'squint'}),
+    X({name:'Nebby',face:'#ff6fb5',shape:'scallop',antennae:true,antc:'#8fd9ff',mouth:'smile',eyes:'happy'}),
+    X({name:'Gloop',face:'#f5c518',shape:'blob',spots:'#d49a0a',eye3:true,mouth:'tongue',eyes:'wide'}),
+    X({name:'Vexa',face:'#ff8a1f',shape:'octagon',ears:'fin',earc:'#c45a0a',mouth:'smirk',eyes:'calm'}),
+    X({name:'Moxy',face:'#e8453c',shape:'egg',antennae:true,antc:'#ffe14d',eye3:true,mouth:'grin',eyes:'happy'}),
+    X({name:'Cosmo',face:'#c3cad2',pattern:'metal',shape:'chisel',antennae:true,antc:'#ff4d6d',mouth:'flat',eyes:'normal'}),
+  ]},
+};
+THEMES.mix={label:'Mix of both',list:[0,2,4,6].map(i=>THEMES.animals.list[i]).concat([1,3,5,7].map(i=>THEMES.aliens.list[i]))};
+const SAMPLES=THEMES.animals.list;
 // The cast in play right now: the pod's snoods (set by pod.js).
 const TOONS=SAMPLES.slice();
 function toonPath(g,shape){
@@ -49,6 +66,34 @@ function toonPath(g,shape){
   else if(shape==='thin'){g.moveTo(0,-50);g.bezierCurveTo(30,-50,30,-10,28,14);g.bezierCurveTo(26,40,14,54,0,54);g.bezierCurveTo(-14,54,-26,40,-28,14);g.bezierCurveTo(-30,-10,-30,-50,0,-50);g.closePath()}
   else g.arc(0,0,47,0,7);
 }
+// Animal and alien parts. kind: 'animal' or 'alien'.
+// ears: pointy, floppy, bunny, round, fin | snout: dog, cat, pig, beak, bear | antennae, eye3, spots: extra bits
+function creatureBack(g,t,base,acc,INK){
+  const ec=t.earc||shade(base,-.12),inner=t.earIn||'#ffb3cf';g.lineWidth=4;g.strokeStyle=INK;
+  if(t.ears==='pointy')for(const sx of [-1,1]){g.beginPath();g.moveTo(sx*14,-40);g.lineTo(sx*40,-68);g.lineTo(sx*42,-24);g.closePath();g.fillStyle=ec;g.fill();g.stroke();
+    g.beginPath();g.moveTo(sx*22,-40);g.lineTo(sx*37,-58);g.lineTo(sx*37,-32);g.closePath();g.fillStyle=inner;g.fill()}
+  if(t.ears==='bunny')for(const sx of [-1,1]){g.save();g.translate(sx*16,-40);g.rotate(sx*.18);g.beginPath();g.ellipse(0,-30,11,32,0,0,7);g.fillStyle=ec;g.fill();g.stroke();
+    g.beginPath();g.ellipse(0,-28,5,24,0,0,7);g.fillStyle=inner;g.fill();g.restore()}
+  if(t.ears==='round')for(const sx of [-1,1]){g.beginPath();g.arc(sx*34,-36,15,0,7);g.fillStyle=ec;g.fill();g.stroke();g.beginPath();g.arc(sx*34,-36,8,0,7);g.fillStyle=t.earIn||shade(base,.25);g.fill()}
+  if(t.ears==='fin')for(const sx of [-1,1]){g.beginPath();g.moveTo(sx*38,-10);g.quadraticCurveTo(sx*66,-30,sx*58,-52);g.quadraticCurveTo(sx*46,-30,sx*36,-30);g.closePath();g.fillStyle=ec;g.fill();g.stroke()}
+  if(t.antennae){g.lineWidth=3.5;g.strokeStyle=INK;for(const sx of [-1,1]){g.beginPath();g.moveTo(sx*10,-42);g.quadraticCurveTo(sx*14,-66,sx*26,-76);g.stroke();
+    g.beginPath();g.arc(sx*27,-78,7,0,7);g.fillStyle=t.antc||acc||'#ffe14d';g.fill();g.lineWidth=3;g.stroke()}}
+}
+function creatureFront(g,t,base,acc,INK){
+  if(t.ears==='floppy')for(const sx of [-1,1]){g.beginPath();g.moveTo(sx*26,-44);g.quadraticCurveTo(sx*58,-46,sx*54,4);g.quadraticCurveTo(sx*50,22,sx*38,14);g.quadraticCurveTo(sx*34,-20,sx*18,-38);g.closePath();
+    g.fillStyle=t.earc||shade(base,-.25);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}
+  if(t.eye3){g.beginPath();g.arc(0,-30,10,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=3;g.strokeStyle=INK;g.stroke();g.beginPath();g.arc(1,-29,4.5,0,7);g.fillStyle=INK;g.fill()}
+}
+function creatureSnout(g,t,base,INK){
+  g.lineWidth=3;g.strokeStyle=INK;
+  if(t.snout==='dog'||t.snout==='bear'){g.beginPath();g.ellipse(0,15,t.snout==='bear'?17:15,12,0,0,7);g.fillStyle=t.snoutc||shade(base,.45);g.fill();g.stroke();
+    g.beginPath();g.ellipse(0,8,7,5,0,0,7);g.fillStyle=INK;g.fill()}
+  else if(t.snout==='cat'){g.beginPath();g.moveTo(-5,8);g.lineTo(5,8);g.lineTo(0,14);g.closePath();g.fillStyle='#ff8fb1';g.fill();g.lineWidth=2;g.stroke();
+    g.lineWidth=1.8;for(const sx of [-1,1])for(const dy of [-3,3]){g.beginPath();g.moveTo(sx*12,13+dy*.5);g.lineTo(sx*36,10+dy*2);g.stroke()}}
+  else if(t.snout==='pig'){g.beginPath();g.ellipse(0,12,13,9,0,0,7);g.fillStyle=t.snoutc||shade(base,.25);g.fill();g.stroke();
+    g.fillStyle=INK;g.beginPath();g.ellipse(-4,12,2.2,3.5,0,0,7);g.ellipse(4,12,2.2,3.5,0,0,7);g.fill()}
+  else if(t.snout==='beak'){g.beginPath();g.moveTo(-10,6);g.quadraticCurveTo(0,2,10,6);g.lineTo(0,20);g.closePath();g.fillStyle='#ffa31a';g.fill();g.stroke()}
+}
 function shade(hex,f){const n=parseInt(hex.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.round(f<0?v*(1+f):v+(255-v)*f));return'rgb('+c+')'}
 function drawToon(g,x,y,size,t){
   const s=size/100;g.save();g.translate(x,y);g.scale(s,s);
@@ -59,7 +104,8 @@ function drawToon(g,x,y,size,t){
   // long hair behind
   if(t.hair==='medwavy'){g.fillStyle=t.hc;g.strokeStyle=INK;g.lineWidth=3;for(const [a,b,r] of [[-44,-6,14],[-48,12,14],[-44,28,12],[44,-6,14],[48,12,14],[44,28,12]]){g.beginPath();g.arc(a,b,r,0,7);g.fill();g.stroke()}}
   if(t.hair==='long'||t.hair==='longwavy'){g.fillStyle=t.hc;for(const [a,b,r] of [[-44,-4,15],[-50,16,16],[-48,36,15],[-40,52,13],[44,-4,15],[50,16,16],[48,36,15],[40,52,13]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}}
-  if(t.face){for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*({thin:31,oval:35,pill:34,octagon:54,squircle:50,chisel:47,rect:42}[t.shape]||46),4,8,12,0,0,7);g.fillStyle=t.earc||acc||shade(base,-.08);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}
+  if(t.face&&!t.kind){for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*({thin:31,oval:35,pill:34,octagon:54,squircle:50,chisel:47,rect:42}[t.shape]||46),4,8,12,0,0,7);g.fillStyle=t.earc||acc||shade(base,-.08);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}
+  if(t.kind)creatureBack(g,t,base,acc,INK);
   // body
   toonPath(g,t.shape);
   let gr=g.createRadialGradient(-14,-18,6,0,0,58);gr.addColorStop(0,shade(base,.3));gr.addColorStop(1,shade(base,-.15));
@@ -69,6 +115,7 @@ function drawToon(g,x,y,size,t){
   g.fillStyle=gr;g.fill();
   g.save();toonPath(g,t.shape);g.clip();
   if(t.pattern==='wood'){g.strokeStyle='rgba(175,130,85,.4)';g.lineWidth=2;for(let x=-50;x<=50;x+=9){g.beginPath();g.moveTo(x,-60);g.bezierCurveTo(x+6,-20,x-6,20,x+3,60);g.stroke()}g.beginPath();g.ellipse(-18,-28,5,9,0,0,7);g.ellipse(22,16,4,7,0,0,7);g.stroke()}
+  if(t.spots){g.fillStyle=t.spots;for(const [a,b,r] of [[-26,-26,9],[22,-30,7],[30,4,10],[-34,10,7],[-8,40,8],[16,34,6]]){g.beginPath();g.ellipse(a,b,r*1.2,r,.4,0,7);g.fill()}}
   // stubble / beard clipped to body
   if(t.facial==='stubble'){g.fillStyle=t.fc;g.globalAlpha=.28;g.beginPath();g.ellipse(0,24,32,20,0,0,7);g.fill();g.globalAlpha=.55;for(let i=0;i<60;i++){const a=Math.random()*Math.PI,r=14+Math.random()*16;g.fillRect(Math.cos(a)*r*1.5-1,22+Math.sin(a)*r*.7,1.6,1.6)}g.globalAlpha=1}
   if(t.facial==='beard'||t.facial==='bigbeard'){g.fillStyle=t.fc;g.beginPath();g.moveTo(-42,4);g.quadraticCurveTo(-40,t.facial==='bigbeard'?70:50,0,t.facial==='bigbeard'?72:52);g.quadraticCurveTo(40,t.facial==='bigbeard'?70:50,42,4);g.quadraticCurveTo(30,22,0,14);g.quadraticCurveTo(-30,22,-42,4);g.fill();
@@ -147,6 +194,7 @@ function drawToon(g,x,y,size,t){
     if(t.hat==='beret'){}
     else if(t.hat==='flat'){g.roundRect(-48,-26,96,9,4)}else{g.moveTo(-42,-22);g.quadraticCurveTo(0,-34,46,-22);g.quadraticCurveTo(30,-12,-30,-14);g.closePath()}
     g.fill();g.stroke();g.fillStyle=t.brimc||shade(t.hatc,.25);g.beginPath();g.arc(0,-59,3,0,7);g.fill();if(t.hatband){g.strokeStyle=t.brimc;g.lineWidth=3;g.beginPath();g.moveTo(-38,-26);g.quadraticCurveTo(0,-34,38,-26);g.stroke();g.strokeStyle=INK}g.restore()}
+  if(t.kind)creatureFront(g,t,base,acc,INK);
   // eyes
   const ey=-4,ex=15;
   if(t.glasses==='sun'){let lf='#1a1410';if(t.rainbow){lf=g.createLinearGradient(0,ey-11,0,ey+11);['#ff4d6d','#ff9f1c','#ffe14d','#4dd97a','#4db8ff','#9b6bff'].forEach((c,i)=>lf.addColorStop(i/5,c))}g.fillStyle=lf;g.beginPath();g.roundRect(-34,ey-11,28,22,8);g.roundRect(6,ey-11,28,22,8);g.fill();if(t.rainbow){g.strokeStyle='#1a1410';g.lineWidth=3;g.stroke();g.strokeStyle=INK}g.lineWidth=4;g.beginPath();g.moveTo(-6,ey-4);g.lineTo(6,ey-4);g.moveTo(-34,ey-6);g.lineTo(-44,ey-9);g.moveTo(34,ey-6);g.lineTo(44,ey-9);g.stroke();
@@ -166,7 +214,7 @@ function drawToon(g,x,y,size,t){
     if(t.glasses==='round'){g.strokeStyle=t.glassc||INK;g.lineWidth=t.glassW||4;g.beginPath();g.arc(-ex,ey,14,0,7);g.moveTo(ex+14,ey);g.arc(ex,ey,14,0,7);g.moveTo(-1,ey-2);g.quadraticCurveTo(0,ey-5,1,ey-2);g.moveTo(-ex-14,ey-2);g.lineTo(-44,ey-6);g.moveTo(ex+14,ey-2);g.lineTo(44,ey-6);g.stroke()}
   }
   // nose
-  if(t.face){g.strokeStyle=acc?(typeof acc!=='string'?acc:acc==='#ffffff'?'#ffffff':shade(acc,-.1)):shade(base,-.4);g.lineWidth=3.5;g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-7*(t.nose||1),12,0,13);g.quadraticCurveTo(5,13,7,10);g.stroke()}else{g.fillStyle=shade(t.color,-.25);g.beginPath();g.ellipse(0,9,5,4,0,0,7);g.fill()}
+  if(t.kind)creatureSnout(g,t,base,INK);else if(t.face){g.strokeStyle=acc?(typeof acc!=='string'?acc:acc==='#ffffff'?'#ffffff':shade(acc,-.1)):shade(base,-.4);g.lineWidth=3.5;g.beginPath();g.moveTo(-2,0);g.quadraticCurveTo(-7*(t.nose||1),12,0,13);g.quadraticCurveTo(5,13,7,10);g.stroke()}else{g.fillStyle=shade(t.color,-.25);g.beginPath();g.ellipse(0,9,5,4,0,0,7);g.fill()}
   // mustache
   if(t.stache||t.facial==='mustache'||t.facial==='beard'||t.facial==='bigbeard'||t.facial==='goatee'){g.fillStyle=t.sc||t.fc;g.save();if(t.facial==='mustache'){g.translate(0,17);g.scale(1.4,1.5);g.translate(0,-17)}g.beginPath();g.moveTo(-17,19);g.quadraticCurveTo(-8,10,0,15);g.quadraticCurveTo(8,10,17,19);g.quadraticCurveTo(8,17,0,19);g.quadraticCurveTo(-8,17,-17,19);g.fill();g.strokeStyle=INK;g.lineWidth=1.5;g.stroke();g.restore()}
   if(t.facial==='goatee'){g.fillStyle=t.fc;g.beginPath();g.moveTo(-9,32);g.quadraticCurveTo(0,48,9,32);g.closePath();g.fill()}

@@ -15,6 +15,7 @@ create table if not exists public.pods (
   created_at timestamptz not null default now()
 );
 alter table public.pods add column if not exists pass_hash text;
+alter table public.pods add column if not exists theme text;   -- stand-ins: animals, aliens or mix
 create table if not exists public.pod_devices (
   pod text not null references public.pods(code) on delete cascade,
   dev text not null,          -- sha256 of the phone's secret key
@@ -59,6 +60,7 @@ alter table public.pod_fails enable row level security;
 
 drop function if exists public.create_pod(text,text);
 drop function if exists public.create_pod(text,text,text);
+drop function if exists public.create_pod(text,text,text,text);
 drop function if exists public.get_pod(text,text);
 drop function if exists public.join_pod(text,text,text);
 drop function if exists public.leave_pod(text,text);
@@ -89,7 +91,7 @@ create or replace function public.pod_is_owner(p_code text, p_key text) returns 
   select exists (select 1 from pod_devices where pod = p_code and dev = pod_hash(p_key) and is_owner) and length(coalesce(p_key, '')) >= 20;
 $$;
 
-create or replace function public.create_pod(p_name text, p_pass text, p_key text)
+create or replace function public.create_pod(p_name text, p_pass text, p_key text, p_theme text)
 returns text language plpgsql security definer set search_path = public as $$
 declare c text; n int;
 begin
@@ -99,7 +101,8 @@ begin
   select count(*) into n from pod_devices where dev = pod_hash(p_key) and is_owner and created_at > now() - interval '1 day';
   if n >= 10 then raise exception 'That''s a lot of pods for one day. Try again tomorrow.'; end if;
   loop c := pod_code(); exit when not exists (select 1 from pods where code = c); end loop;
-  insert into pods(code, name, pass_hash) values (c, left(trim(p_name), 40), pod_pass_hash(c, p_pass));
+  insert into pods(code, name, pass_hash, theme) values (c, left(trim(p_name), 40), pod_pass_hash(c, p_pass),
+    case when p_theme in ('animals', 'aliens', 'mix') then p_theme else 'animals' end);
   insert into pod_devices(pod, dev, is_owner) values (c, pod_hash(p_key), true);
   return c;
 end $$;
@@ -132,7 +135,7 @@ begin
   if not exists (select 1 from pods where code = p_code) then return null; end if;
   if not pod_in(p_code, p_key) then return json_build_object('locked', true); end if;
   select json_build_object(
-    'code', p.code, 'name', p.name, 'preset', p.preset,
+    'code', p.code, 'name', p.name, 'preset', p.preset, 'theme', p.theme,
     'owner', pod_is_owner(p.code, p_key),
     'devices', (select count(*) from pod_devices where pod = p.code),
     'members', coalesce((select json_agg(json_build_object('id', m.id, 'name', m.name, 'toon', m.toon, 'mine', coalesce(m.dev = d, false)) order by m.created_at)
@@ -205,7 +208,7 @@ revoke all on function public.pod_pass_hash(text,text) from public, anon, authen
 revoke all on function public.pod_in(text,text) from public, anon, authenticated;
 revoke all on function public.pod_is_owner(text,text) from public, anon, authenticated;
 do $$ declare f text; begin
-  foreach f in array array['create_pod(text,text,text)','join_pod(text,text,text)','get_pod(text,text)','leave_pod(text,text)',
+  foreach f in array array['create_pod(text,text,text,text)','join_pod(text,text,text)','get_pod(text,text)','leave_pod(text,text)',
     'set_pod_pass(text,text,text,boolean)','delete_pod(text,text)','add_member(text,text,jsonb,text)','remove_member(text,bigint,text)','add_score(text,text,int,int,text)'] loop
     execute 'revoke all on function public.' || f || ' from public';
     execute 'grant execute on function public.' || f || ' to anon, authenticated';

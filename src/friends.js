@@ -5,13 +5,18 @@ const HEX=/^#[0-9a-f]{6}$/i;
 function frClean(f){
   // saved data is untrusted: keep only known fields and values
   const pick=(v,ok,d)=>ok.includes(v)?v:d,col=(v,d)=>HEX.test(v||'')?v:d;
-  return {name:String(f.name||'Friend').slice(0,16),color:col(f.face,'#ff6fb5'),face:col(f.face,'#ff6fb5'),accent:col(f.accent,'#ffffff'),
-    shape:pick(f.shape,['pill','octagon','egg','shield','squircle','bell','oval','thin','chisel','rect','blob'],'egg'),
-    hair:pick(f.hair,['short','blondshort','long','curly','bald','buzz','crop','side','wavy','medwavy','tousled','swept'],'short'),hc:col(f.hc,'#3a2a1e'),
-    facial:pick(f.facial==='longbeard'?'bigbeard':f.facial,['','stubble','mustache','goatee','beard','bigbeard'],''),beardLen:f.facial==='longbeard'?80:f.facial==='bigbeard'?66:undefined,fc:col(f.fc,'#3a2a1e'),
+  const kind=pick(f.kind,['','animal','alien'],'');
+  const t={name:String(f.name||'Friend').slice(0,16),color:col(f.face,'#ff6fb5'),face:col(f.face,'#ff6fb5'),accent:col(f.accent,'#ffffff'),
+    shape:pick(f.shape,['pill','octagon','egg','shield','squircle','bell','oval','thin','chisel','rect','blob','scallop'],'egg'),
     glasses:pick(f.glasses,['','round','rect','thick','sun'],''),hat:pick(f.hat,['','cap','knit','beret'],''),hatc:col(f.hatc,'#1d1d22'),
-    mouth:pick(f.mouth,['grin','smile','toothy','flat','smirk','open'],'grin'),eyes:pick(f.eyes,['happy','normal','calm','wide','squint'],'happy'),
-    browW:5,brow:col(f.brow,'#2a1f18'),custom:true}
+    mouth:pick(f.mouth,['grin','smile','toothy','flat','smirk','open','oh','tongue'],'grin'),eyes:pick(f.eyes,['happy','normal','calm','wide','squint'],'happy'),
+    custom:true};
+  if(kind){Object.assign(t,{kind,hair:'none',noBrow:true,ears:pick(f.ears,['','pointy','floppy','bunny','round','fin'],''),snout:pick(f.snout,['','dog','cat','pig','bear','beak'],''),
+    antennae:!!f.antennae,eye3:!!f.eye3,spots:col(f.spots,''),earc:col(f.earc,undefined),earIn:col(f.earIn,undefined),snoutc:col(f.snoutc,undefined),antc:col(f.antc,undefined)});
+    if(f.pattern==='metal')t.pattern='metal';return t}
+  return Object.assign(t,{hair:pick(f.hair,['short','blondshort','long','curly','bald','buzz','crop','side','wavy','medwavy','tousled','swept'],'short'),hc:col(f.hc,'#3a2a1e'),
+    facial:pick(f.facial==='longbeard'?'bigbeard':f.facial,['','stubble','mustache','goatee','beard','bigbeard'],''),beardLen:f.facial==='longbeard'?80:f.facial==='bigbeard'?66:undefined,fc:col(f.fc,'#3a2a1e'),
+    browW:5,brow:col(f.brow,'#2a1f18')});
 }
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
@@ -157,15 +162,39 @@ function frMeasure(){
   return r;
 }
 function frFill(r){
-  $('ed-name').value=r.name||'';$('ed-face').value=r.face;$('ed-accent').value=r.accent;$('ed-shape').value=r.shape;
-  $('ed-hair').value=r.hair;$('ed-hc').value=r.hc;$('ed-facial').value=r.facial;$('ed-fc').value=r.fc;$('ed-glasses').value=r.glasses;
-  $('ed-hat').value=r.hat;$('ed-hatc').value=r.hatc;$('ed-hatcrow').hidden=!r.hat;
+  const v=(id,x,d)=>{$(id).value=x==null?d:x};
+  v('ed-kind',r.kind,'');v('ed-name',r.name,'');v('ed-face',r.face,'#ff6fb5');v('ed-accent',r.accent,'#ffffff');v('ed-shape',r.shape,'egg');
+  v('ed-hair',r.hair==='none'?'short':r.hair,'short');v('ed-hc',r.hc,'#3a2a1e');v('ed-facial',r.facial,'');v('ed-fc',r.fc,'#3a2a1e');v('ed-glasses',r.glasses,'');
+  v('ed-hat',r.hat,'');v('ed-hatc',r.hatc,'#1d1d22');v('ed-mouth',r.mouth,'grin');v('ed-eyes',r.eyes,'happy');
+  v('ed-ears',r.ears,'');v('ed-snout',r.snout,'');$('ed-ant').value=r.antennae?'1':'';$('ed-eye3').value=r.eye3?'1':'';
+  $('ed-spots').value=r.spots?(lum(hexRGB(r.spots))<lum(hexRGB(r.face||'#888888'))?'dark':'light'):'';
+  ED.extra={earc:r.earc,earIn:r.earIn,snoutc:r.snoutc,antc:r.antc,pattern:r.pattern};
+  frKindUI();
 }
-function frRead(){return {name:$('ed-name').value.trim()||'Friend',face:$('ed-face').value,accent:$('ed-accent').value,shape:$('ed-shape').value,
-  hair:$('ed-hair').value,hc:$('ed-hc').value,facial:$('ed-facial').value,fc:$('ed-fc').value,glasses:$('ed-glasses').value,
-  hat:$('ed-hat').value,hatc:$('ed-hatc').value,mouth:'grin',eyes:'happy',brow:$('ed-hair').value==='bald'?$('ed-fc').value:$('ed-hc').value}}
+function frKindUI(){const k=$('ed-kind').value;$('ed-creature').hidden=!k;$('ed-quickp').hidden=!!k;$('ed-quickc').hidden=!k;
+  document.querySelectorAll('#ed-tune .ed-p').forEach(el=>el.hidden=!!k);$('ed-hatcrow').hidden=!$('ed-hat').value;
+  $('ed-name').placeholder=k?'Give it a name':'First name or nickname'}
+function frRead(){
+  const k=$('ed-kind').value,face=$('ed-face').value,base={name:$('ed-name').value.trim()||(k?'Buddy':'Friend'),kind:k,face,accent:$('ed-accent').value,shape:$('ed-shape').value,
+    glasses:$('ed-glasses').value,hat:$('ed-hat').value,hatc:$('ed-hatc').value,mouth:$('ed-mouth').value,eyes:$('ed-eyes').value};
+  if(k){const sp=$('ed-spots').value,x=ED.extra||{};
+    return {...base,ears:$('ed-ears').value,snout:$('ed-snout').value,antennae:!!$('ed-ant').value,eye3:!!$('ed-eye3').value,
+      spots:sp?shade(face,sp==='dark'?-.35:.55).replace(/rgb\((\d+),(\d+),(\d+)\)/,(m,a,b,c)=>toHex([+a,+b,+c])):'',earc:x.earc,earIn:x.earIn,snoutc:x.snoutc,antc:x.antc,pattern:x.pattern}}
+  return {...base,hair:$('ed-hair').value,hc:$('ed-hc').value,facial:$('ed-facial').value,fc:$('ed-fc').value,brow:$('ed-hair').value==='bald'?$('ed-fc').value:$('ed-hc').value}}
+// design from scratch: start from a random stand-in (animal/alien) or a plain face (person), then tweak
+function frNew(kind){
+  const pool=kind?THEMES[kind==='animal'?'animals':'aliens'].list:null,fams=FAMS.map(f=>toHex(f.c));
+  const r=pool?{...pool[Math.floor(Math.random()*pool.length)],name:''}:{kind:'',face:fams[Math.floor(Math.random()*fams.length)],accent:'#ffffff',shape:'egg',hair:'short',hc:'#3a2a1e',mouth:'grin',eyes:'happy',name:''};
+  ED.rec=r;frFill(r);frStep('tune');frPreview();frQuickLabels();
+}
+document.querySelectorAll('[data-new]').forEach(b=>b.addEventListener('click',()=>frNew(b.dataset.new==='person'?'':b.dataset.new)));
+$('ed-shuffle').addEventListener('click',()=>{const pick=(id)=>{const o=$(id).options;$(id).value=o[Math.floor(Math.random()*o.length)].value};
+  ['ed-ears','ed-snout','ed-ant','ed-eye3','ed-spots','ed-shape','ed-eyes','ed-mouth'].forEach(pick);
+  $('ed-face').value=toHex(FAMS[Math.floor(Math.random()*FAMS.length)].c);ED.extra={};frPreview()});
+$('ed-kind').addEventListener('input',()=>{const k=$('ed-kind').value;if(k&&!$('ed-ears').value&&!$('ed-snout').value&&!$('ed-ant').value){
+  const r=THEMES[k==='animal'?'animals':'aliens'].list[Math.floor(Math.random()*8)];frFill({...r,name:$('ed-name').value,face:$('ed-face').value})}frKindUI()});
 function frPreview(){const c=$('ed-prev'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);drawToon(g,c.width/2,c.height/2+6,c.width*.62,frClean(frRead()))}
-document.querySelectorAll('#ed-tune input,#ed-tune select').forEach(el=>el.addEventListener('input',()=>{$('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
+document.querySelectorAll('#ed-tune input,#ed-tune select').forEach(el=>el.addEventListener('input',()=>{if(el.id==='ed-face'||el.id==='ed-accent')ED.extra={...(ED.extra||{}),earc:undefined,earIn:undefined,snoutc:undefined};$('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
 const QCYCLE={hat:['ed-hat',['','cap','knit','beret']],beard:['ed-facial',['','stubble','beard','bigbeard','longbeard']],glasses:['ed-glasses',['','round','rect','thick','sun']]};
 const HAIRLEN=['bald','crop','short','side','wavy','medwavy','long'];
 function frQuickLabels(){

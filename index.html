@@ -94,7 +94,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pc canvas{position:static;width:48px;height:48px}
 .note{font-size:13px;opacity:.8;margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
-.podchip{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);min-height:36px;padding:0 16px;font-size:15px;background:rgba(255,255,255,.22);color:#fff;box-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;justify-content:center}
+.podchip{min-width:0;max-width:60%;min-height:36px;padding:0 14px;font-size:15px;background:rgba(255,255,255,.22);color:#fff;box-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.podchip .badge{display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#ffd96a;color:#2d1556;font-size:12px;margin-left:6px;padding:0 5px}
+.card{background:#fff;border:2px solid #e3d8fb;border-radius:14px;padding:10px 12px;margin:8px 0}
+.card .ed-btns{margin-top:8px}.card label{display:flex;gap:8px;align-items:center;font-size:15px;margin:4px 0}
+.card canvas{float:left;margin-right:10px}.card::after{content:'';display:block;clear:both}
+.tag{font-size:12px;background:#eee6ff;border-radius:8px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.ed-row .who{flex:1;line-height:1.25}.ed-row .who small{display:block;opacity:.7;font-size:12px}
 .ov{padding-top:56px}
 .ovbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .ovbtns [hidden],#go[hidden],#startPod[hidden]{display:none}
@@ -115,7 +122,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="cab">
 <div class="danger"><span>Level <b id="lv">1</b></span><span>Score <b id="sc">0</b></span><div class="meter" aria-label="Danger"><i id="dm"></i></div></div>
 <div class="board" id="board"><canvas id="cv"></canvas>
-<div class="ov" id="ov"><button type="button" class="podchip" id="podChip">Pods</button><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
+<div class="ov" id="ov"><div class="chips"><button type="button" class="podchip" id="podChip">Pods</button><button type="button" class="podchip" id="acctChip">Sign in</button></div><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
 </div>
 <div class="row"><button class="ghost" id="swap">Swap</button><button class="ghost" id="mus" aria-pressed="true">Music on</button><button class="ghost" id="restart">Restart</button></div>
 </div>
@@ -126,7 +133,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed-head"><h3>Make a snood</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
 <div id="ed-photo">
 <p class="ed-msg" id="ed-msg"></p>
-<p class="ed-tip">Make yourself, or anyone in the pod. Works best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
+<p class="ed-tip">Make yourself, someone in the pod, or an animal or alien. Photos work best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
 <div class="ed-drop" id="ed-drop" tabindex="0"><strong>Paste a photo here</strong><span>or</span><label class="pick">Choose photo<input type="file" id="ed-file" accept="image/*" hidden></label></div>
 <h4>No photo? Design one</h4>
 <div class="ed-quick" style="justify-content:flex-start"><button type="button" data-new="person">A person</button><button type="button" data-new="animal">An animal</button><button type="button" data-new="alien">An alien</button></div>
@@ -135,7 +142,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label>Face color<select id="ed-face0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-face0" value="#ff6fb5" hidden></label>
 <label>Trim color<select id="ed-acc0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-acc0" value="#ffffff" hidden></label>
 </div>
-<p class="ed-small">The photo never leaves this phone and is forgotten as soon as the cartoon is made. Only the cartoon and the name are shared, and only with your pod. Use a first name or nickname. <a href="privacy.html" target="_blank">Privacy</a></p>
+<p class="ed-small">The photo never leaves this phone and is forgotten as soon as the cartoon is made. Only the cartoon is shared, and only with your pod. A snood of someone else goes to them to approve first. <a href="privacy.html" target="_blank">Privacy</a></p>
 </div>
 <div id="ed-tap" hidden><p id="ed-taphint" style="font-weight:700"></p><canvas id="ed-pic"></canvas><div class="ed-btns"><button type="button" class="ghost" id="ed-redo">Start taps over</button></div></div>
 <div id="ed-tune" hidden><canvas id="ed-prev" width="360" height="360"></canvas>
@@ -150,7 +157,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed-quick" id="ed-quickc" hidden><button type="button" class="ghost" id="ed-shuffle">Shuffle</button></div>
 <div class="ed-grid ed-colors">
 <label class="wide">What is it?<select id="ed-kind"><option value="">A person</option><option value="animal">An animal</option><option value="alien">An alien</option></select></label>
-<label class="wide">Name<input type="text" id="ed-name" maxlength="16" placeholder="First name or nickname"></label>
+<label class="wide" id="ed-namerow">Name<input type="text" id="ed-name" maxlength="16" placeholder="Give it a name"></label>
+<label class="wide" id="ed-whorow">Who is it?<select id="ed-who"></select><small id="ed-whonote" style="font-weight:400"></small></label>
 <label>Face color<input type="color" id="ed-face"></label>
 <label>Trim color<input type="color" id="ed-accent"></label>
 </div>
@@ -179,29 +187,41 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div></div>
 <div class="ed" id="pp" hidden><div class="panel">
 <div class="ed-head"><h3>Pods</h3><button type="button" class="ghost" id="pp-close">Close</button></div>
-<p class="ed-small" style="margin-top:4px">A pod is your group: family, friends, the office. Everyone in it plays with the same snoods and shares a score board. Pods are private: joining takes the invite link and the pod password. <a href="privacy.html" target="_blank">Privacy</a></p>
 <p class="ed-msg" id="pp-msg"></p>
-<div id="pp-cur"><h4 id="pp-name"></h4>
-<div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-link" readonly aria-label="Invite link"><button type="button" id="pp-copy">Copy link</button></div>
-<p class="ed-small" style="margin-top:4px">Send the link to your people, and tell them the password yourself (in person, or in a different message). <span id="pp-devices"></span></p>
-<h4>Snoods in this pod</h4><div id="pp-members"></div>
-<div id="pp-owner"><h4>Pod settings</h4><p class="ed-small" style="margin:0 0 6px">You started this pod, so you can remove any snood, change the password, or delete it all.</p>
-<form class="pp-form" id="pp-pass"><input type="text" id="pp-newpass2" autocomplete="off" autocapitalize="none" placeholder="New password" aria-label="New pod password"><button type="submit">Change</button></form>
-<label class="ed-small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="pp-kick"> Make everyone else type the new password</label>
-<div class="ed-btns"><button type="button" class="ghost" id="pp-delete">Delete this pod</button></div></div>
-<div class="ed-btns"><button type="button" class="ghost" id="pp-leave">Leave this pod</button></div></div>
-<div id="pp-otherwrap"><h4>Your other pods</h4><div id="pp-list"></div></div>
-<h4>Start a new pod</h4><form id="pp-new" style="display:flex;flex-direction:column;gap:8px"><input type="text" id="pp-newname" maxlength="40" placeholder="Pod name, like “The Smiths”" aria-label="Pod name"><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-newpass" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Pod password (you pick)" aria-label="Pod password" style="flex:1"></div><label class="ed-small" style="display:flex;gap:8px;align-items:center;margin:0">Start with<select id="pp-theme" style="flex:1"><option value="animals">Animals</option><option value="aliens">Aliens</option><option value="mix">A mix of both</option></select></label><button type="submit">Start the pod</button></form>
-<h4>Join a pod</h4><form class="pp-form" id="pp-join"><input type="text" id="pp-code" placeholder="Paste an invite link" aria-label="Invite link or code"><button type="submit">Join</button></form>
+<div id="pp-cur"><h4 id="pp-name" style="font-size:20px"></h4>
+<h4>Players</h4><div id="pp-players"></div>
+<h4>Invite someone</h4>
+<p class="ed-small" style="margin:0 0 6px">Invites go to a grown-up's email. Kids join through their grown-up's account.</p>
+<form class="pp-form" id="pp-inv"><input type="email" id="pp-email" placeholder="Their grown-up's email" aria-label="Email to invite" autocomplete="off"><button type="submit">Invite</button></form>
+<div id="pp-invlink" hidden><p class="ed-small" id="pp-invnote"></p><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-link" readonly aria-label="Invite link"><button type="button" id="pp-copy">Share</button></div></div>
+<h4>Snoods in this pod</h4><div id="pp-snoods"></div>
+<div class="ed-btns"><button type="button" class="ghost" id="pp-leave">Leave this pod</button><button type="button" class="ghost" id="pp-delete" hidden>Delete this pod</button></div></div>
+<div id="pp-otherwrap"><h4>Your pods</h4><div id="pp-list"></div></div>
+<div id="pp-newwrap"><h4>Start a new pod</h4><form id="pp-new" style="display:flex;flex-direction:column;gap:8px"><input type="text" id="pp-newname" maxlength="40" placeholder="Pod name, like “The Smiths”" aria-label="Pod name"><label class="ed-small" style="display:flex;gap:8px;align-items:center;margin:0">Start with<select id="pp-theme" style="flex:1"><option value="animals">Animals</option><option value="aliens">Aliens</option><option value="mix">A mix of both</option></select></label><button type="submit">Start the pod</button></form></div>
+<p class="ed-small"><a href="privacy.html" target="_blank">Privacy</a></p>
 </div></div>
-<div class="ed" id="lock" hidden><div class="panel">
-<div class="ed-head"><h3>Private pod</h3></div>
-<p>You’ve been invited to a pod on Snoods with Friends. Pods are private, so you need the pod password. Ask the person who invited you.</p>
-<p class="ed-msg" id="lock-msg"></p>
-<form class="pp-form" id="lock-form"><input type="text" id="lock-pass" autocomplete="off" autocapitalize="none" placeholder="Pod password" aria-label="Pod password"><button type="submit">Join</button></form>
-<div class="ed-btns"><button type="button" class="ghost" id="lock-cancel">Not now</button></div>
-<p class="ed-small"><a href="privacy.html" target="_blank">How we keep pods and photos private</a></p>
+<div class="ed" id="signin" hidden><div class="panel">
+<div class="ed-head"><h3>Sign in</h3><button type="button" class="ghost" id="si-close">Close</button></div>
+<p>Accounts are for grown-ups. Kids play as players on a grown-up's account, with just a nickname.</p>
+<p class="ed-msg" id="si-msg"></p>
+<form id="si-1" class="pp-form" style="display:flex;gap:8px"><input type="email" id="si-email" placeholder="Your email" aria-label="Your email" autocomplete="email"><button type="submit">Email me a code</button></form>
+<form id="si-2" hidden><p>We emailed a code to <b id="si-to"></b>. Type it here, or tap the link in the email.</p><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="si-code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Code from the email"><button type="submit">Sign in</button></div>
+<div class="ed-btns"><button type="button" class="ghost" id="si-back">Different email</button></div></form>
+<p class="ed-small">No passwords. We only use your email to sign you in and to get pod invites to you. <a href="privacy.html" target="_blank">Privacy</a></p>
 </div></div>
+<div class="ed" id="acct" hidden><div class="panel">
+<div class="ed-head"><h3 id="ac-h">Players</h3><button type="button" class="ghost" id="ac-close">Close</button></div>
+<p class="ed-msg" id="ac-msg"></p>
+<div id="ac-first" hidden><p>Welcome! What should everyone call you? A first name or nickname is best.</p><form class="pp-form" id="ac-firstf" style="display:flex;gap:8px"><input type="text" id="ac-firstnick" maxlength="16" placeholder="Your nickname" aria-label="Your nickname"><button type="submit">Save</button></form></div>
+<div id="ac-main">
+<div id="ac-inbox"></div>
+<h4>Who's playing?</h4><div id="ac-players"></div>
+<h4>Add a kid</h4><p class="ed-small" style="margin:0 0 6px">Kids get a nickname only: no email, no account of their own. You approve snoods of them.</p>
+<form class="pp-form" id="ac-kid" style="display:flex;gap:8px"><input type="text" id="ac-kidnick" maxlength="16" placeholder="Kid's nickname" aria-label="Kid's nickname"><button type="submit">Add</button></form>
+<p class="ed-small" id="ac-email"></p>
+<div class="ed-btns"><button type="button" class="ghost" id="ac-out">Sign out</button><button type="button" class="ghost" id="ac-delete">Delete my account</button></div>
+<p class="ed-small">Deleting your account removes you, your kids' players, their snoods and scores, and snoods anyone made of them. Pods you host pass to someone else in them.</p>
+</div></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 {
@@ -998,6 +1018,8 @@ function renderLB(){
 document.querySelectorAll('#lbTabs button').forEach(b=>b.addEventListener('click',()=>{LB.tab=b.dataset.t;renderLB()}));
 function qualifies(sc){const q=l=>l.length<10||sc>l[l.length-1].score;return sc>0&&(q(LB.all)||(!!POD&&q(LB.week)))}
 function offerScore(sc){
+  // in a pod every score is saved under the player who's playing
+  if(POD&&PLAYER){if(sc>0)saveScore(PLAYER.nick,sc);return}
   if(!qualifies(sc))return;
   LB.pending=sc;$('hsName').value=lsGet(LSN,'');$('hsForm').hidden=false;
   setTimeout(()=>{try{$('hsName').focus()}catch(e){}},50);
@@ -1005,8 +1027,8 @@ function offerScore(sc){
 async function saveScore(name,sc){
   track('score',String(sc));
   const e={name:name.slice(0,16),score:sc,at:Date.now()};LB.lastKey=e.name+'|'+sc;lsSet(LSN,name);
-  if(POD){
-    try{await rpc('add_score',{p_code:POD.code,p_name:e.name,p_score:sc,p_level:level,p_key:KEY});LB.all=sortTrim([...LB.all,e]);LB.week=sortTrim([...LB.week,e]);renderLB();reloadPod()}
+  if(POD&&PLAYER){
+    try{await rpc('swf_add_score',{p_code:POD.code,p_player:PLAYER.id,p_score:sc,p_level:level});LB.all=sortTrim([...LB.all,e]);LB.week=sortTrim([...LB.week,e]);renderLB();reloadPod()}
     catch(err){toast('Couldn\u2019t save your score: '+err.message)}
     return;
   }
@@ -1045,7 +1067,7 @@ function frClean(f){
 }
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
-function frOpen(){if(!POD)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
+function frOpen(){if(!POD||!PLAYER)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
 function frClose(){$('ed').hidden=true;frForget()}
 // drop the photo from memory as soon as it isn't needed: it is never saved or sent anywhere
 function frForget(){ED.px=null;ED.img=null;ED.pts=[];const c=$('ed-pic');c.width=c.height=0}
@@ -1196,9 +1218,17 @@ function frFill(r){
   ED.extra={earc:r.earc,earIn:r.earIn,snoutc:r.snoutc,antc:r.antc,pattern:r.pattern};
   frKindUI();
 }
-function frKindUI(){const k=$('ed-kind').value;$('ed-creature').hidden=!k;$('ed-quickp').hidden=!!k;$('ed-quickc').hidden=!k;
+// people snoods are always of a player in the pod: never a typed name
+function frWho(){const sel=$('ed-who'),was=sel.value||(PLAYER&&PLAYER.id);sel.textContent='';
+  (POD&&POD.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;
+    o.textContent=p.nick+(p.id===PLAYER.id?' (me)':p.mine?'':p.consent?' (they approve it)':' (hasn’t said OK)');o.disabled=!p.mine&&!p.consent;sel.appendChild(o)});
+  sel.value=was;if(sel.selectedIndex<0||sel.options[sel.selectedIndex].disabled)sel.value=PLAYER?PLAYER.id:'';frWhoNote()}
+function frWhoNote(){const p=(POD&&POD.players||[]).find(x=>x.id===$('ed-who').value);
+  $('ed-whonote').textContent=p&&!p.mine?'It goes to '+p.nick+' to approve before it’s in the game.':'People not in the pod can’t be made into snoods.'}
+$('ed-who').addEventListener('input',frWhoNote);
+function frKindUI(){const k=$('ed-kind').value;$('ed-namerow').hidden=!k;$('ed-whorow').hidden=!!k;if(!k)frWho();$('ed-creature').hidden=!k;$('ed-quickp').hidden=!!k;$('ed-quickc').hidden=!k;
   document.querySelectorAll('#ed-tune .ed-p').forEach(el=>el.hidden=!!k);$('ed-hatcrow').hidden=!$('ed-hat').value;
-  $('ed-name').placeholder=k?'Give it a name':'First name or nickname'}
+}
 function frRead(){
   const k=$('ed-kind').value,face=$('ed-face').value,base={name:$('ed-name').value.trim()||(k?'Buddy':'Friend'),kind:k,face,accent:$('ed-accent').value,shape:$('ed-shape').value,
     glasses:$('ed-glasses').value,hat:$('ed-hat').value,hatc:$('ed-hatc').value,mouth:$('ed-mouth').value,eyes:$('ed-eyes').value};
@@ -1238,175 +1268,266 @@ document.querySelectorAll('.ed-quick button').forEach(b=>b.addEventListener('cli
   if(q==='hat'&&$('ed-hat').value&&$('ed-hatc').value==='#1d1d22'&&ED.rec&&ED.rec.hatc)$('ed-hatc').value=ED.rec.hatc;
   $('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
 $('ed-save').addEventListener('click',async()=>{
-  if(!POD)return;const f=frRead(),b=$('ed-save');b.disabled=true;b.textContent='Saving\u2026';
-  try{await rpc('add_member',{p_code:POD.code,p_name:f.name,p_toon:f,p_key:KEY});track('snood','');POD.justJoined=false;await reloadPod();
-    frStep('photo');$('ed-msg').textContent=f.name+' is in '+POD.name+'! Make another, or close and play.'}
-  catch(e){$('ed-msg').textContent='Couldn\u2019t save: '+e.message}
+  if(!POD||!PLAYER)return;const f=frRead(),k=f.kind,b=$('ed-save');
+  if(!k&&!$('ed-who').value){$('ed-msg').textContent='Pick who it is.';return}
+  b.disabled=true;b.textContent='Saving…';
+  try{const r=await rpc('swf_add_snood',{p_code:POD.code,p_player:PLAYER.id,p_kind:k||'person',p_of:k?null:$('ed-who').value,p_name:f.name,p_toon:f});track('snood','');
+    await reloadPod();frStep('photo');
+    $('ed-msg').textContent=r.status==='pending'?'Sent to '+r.name+' to approve. It goes in the game once they say OK.':r.name+' is in '+POD.name+'! Make another, or close and play.'}
+  catch(e){$('ed-msg').textContent='Couldn’t save: '+e.message}
   b.disabled=false;b.textContent='Add to pod'});
 $('ed-back').addEventListener('click',()=>frStep('photo'));
 $('ed-close').addEventListener('click',frClose);
 document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',frOpen));
 window.__fr={open:frOpen,step:frStep,ED};
 
-// Pods: a group's own cast of snoods and its own score board. Every pod is private:
-// getting in takes the invite link (#pod=CODE) plus the pod password, once per phone. No accounts.
-let POD=null,LOCKED=null;
-// this phone's secret key for its pods: never logged, the database only keeps a hash of it
-const KEY=(()=>{const mk=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');
-  try{let k=localStorage.getItem('swf-key');if(!k||k.length<40){k=mk();localStorage.setItem('swf-key',k)}return k}catch(e){return mk()}})();
-const PODS_KEY='swf-pods',CUR_KEY='swf-cur',podCache=c=>'swf-pod-'+c;
+// Accounts, players and pods.
+// Grown-ups sign in with an emailed one-time code. Kids are nickname-only players on a grown-up's account.
+// Pods are private: you get in by an invite to your grown-up's email. Snoods of people need that person's OK.
+const AUTH_KEY='swf-auth',PLAYER_KEY='swf-player',PODK=p=>'swf-pod-'+p,PEND_KEY='swf-pending';
+let AUTH=lsGet(AUTH_KEY,null),ME=null,PLAYER=null,POD=null;
 const LAV_ROOF=ROOF_MSGS.slice();
+const BASE=location.origin+location.pathname;
+
+// ---------- talking to Supabase ----------
+async function authCall(path,body,bearer){
+  const r=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:{...sbH,'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(j&&(j.msg||j.error_description||j.message)||('Error '+r.status));
+  return j;
+}
+function setAuth(j){AUTH={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000};lsSet(AUTH_KEY,AUTH)}
+async function freshAuth(){
+  if(!AUTH||AUTH.exp-Date.now()>60000)return;
+  try{setAuth(await authCall('token?grant_type=refresh_token',{refresh_token:AUTH.rt}))}catch(e){signedOut();throw new Error('Please sign in again')}
+}
 async function rpc(fn,args){
   if(!SUPA)throw new Error('Pods need the online database (see config.js)');
-  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...sbH,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!AUTH)throw new Error('Please sign in');
+  await freshAuth();
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...sbH,Authorization:'Bearer '+AUTH.at,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(r.status===401){signedOut();throw new Error('Please sign in again')}
   if(!r.ok){const m=j&&j.message||('Error '+r.status);throw new Error(/function .* does not exist|Could not find the function/i.test(m)?'Pods aren’t set up in the database yet (run pods.sql)':m)}
   return j;
 }
-const codeOf=s=>{const m=String(s||'').match(/pod=([a-z0-9]{6,16})/i)||String(s||'').trim().match(/^([a-z0-9]{6,16})$/i);return m?m[1].toLowerCase():null};
-const podLink=()=>location.origin+location.pathname+'#pod='+POD.code;
-function myPods(){return lsGet(PODS_KEY,[]).filter(p=>p&&typeof p.code==='string'&&typeof p.name==='string')}
-function remember(p){const a=myPods().filter(x=>x.code!==p.code);a.unshift({code:p.code,name:String(p.name).slice(0,40)});lsSet(PODS_KEY,a.slice(0,20));lsSet(CUR_KEY,p.code)}
-function forget(code){lsSet(PODS_KEY,myPods().filter(x=>x.code!==code));try{localStorage.removeItem(podCache(code))}catch(e){}if(lsGet(CUR_KEY,null)===code)lsSet(CUR_KEY,null)}
+function signedOut(){AUTH=null;ME=null;PLAYER=null;POD=null;try{localStorage.removeItem(AUTH_KEY)}catch(e){}applyPod()}
 
+// ---------- links: #pod=CODE opens a pod, #invite=TOKEN is an invite, #access_token=... is a sign-in link ----------
+const codeOf=s=>{const m=String(s||'').match(/pod=([a-z0-9]{6,16})/i);return m?m[1].toLowerCase():null};
+const invOf=s=>{const m=String(s||'').match(/invite=([a-z0-9]{10,24})/i);return m?m[1].toLowerCase():null};
+function setHash(h){history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}
+
+// ---------- the cast ----------
 function setCast(list,lavender){
   TOONS.length=0;TOONS.push(...list);COLORS.length=0;COLORS.push(...list.map(t=>t.color));NAMES.length=0;NAMES.push(...list.map(t=>t.name));
   LAV.on=!!lavender;SPECIAL.G=LAV.on?'Gilles':'Zapper';SPECIAL_TIP.G=LAV.on?'Line of flight: tears a jagged path up through 5 to 10 guys':'Zaps a jagged path up through 5 to 10 pieces, any color';
   ROOF_MSGS.length=0;ROOF_MSGS.push(...(LAV.on?LAV_ROOF:['Pop pop pop','Hi Mom','Bank it!','Snoods with Friends','Aim higher'].concat(POD?['Go '+POD.name]:[])));
   for(const k in sprites)delete sprites[k];cast();
 }
+function podToons(){return (POD&&Array.isArray(POD.snoods)?POD.snoods:[]).map(s=>{const t=frClean({...(s.toon||{}),kind:s.kind==='person'?'':s.kind,name:s.name});t.sid=s.id;return t})}
 function applyPod(){
   if(!POD){setCast(THEMES.mix.list.slice(),false);LB.all=sortTrim(lsGet(LSK,[]));LB.week=[];podUI();renderLB();return}
-  const members=(Array.isArray(POD.members)?POD.members:[]).map(m=>{const t=frClean({...(m.toon||{}),name:m.name});t.mid=m.id;t.mine=!!m.mine;return t});
-  const real=(POD.preset==='lavender'?LAVENDER.slice():[]).concat(members);
-  const stand=(THEMES[POD.theme]||THEMES.animals).list;
-  setCast(real.concat(stand.slice(0,Math.max(0,8-real.length))),POD.preset==='lavender');
+  const own=podToons(),lav=POD.theme==='lavender',real=lav?LAVENDER.concat(own):own,stand=lav?[]:(THEMES[POD.theme]||THEMES.animals).list;
+  setCast(real.concat(stand.slice(0,Math.max(0,8-real.length))),lav);
   const rows=a=>sortTrim((Array.isArray(a)?a:[]).map(x=>({name:String(x.name||''),score:Number(x.score)||0,at:Date.parse(x.created_at)||0})));
   LB.all=rows(POD.all);LB.week=rows(POD.week);podUI();renderLB();
 }
+function inboxCount(){return ME?(ME.invites||[]).length+(ME.approvals||[]).length:0}
+function chips(){
+  $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';$('podChip').hidden=!PLAYER;
+  const a=$('acctChip');a.textContent=PLAYER?PLAYER.nick+' ▾':AUTH?'Players ▾':'Sign in';
+  const n=inboxCount();if(n){const b=document.createElement('span');b.className='badge';b.textContent=n;a.appendChild(b)}
+}
 function podUI(){
-  const real=TOONS.filter(t=>!t.filler).length;
-  $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';
-  $('startPod').hidden=!!POD;$('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
+  chips();
+  const real=TOONS.filter(t=>!t.filler).length,mine=POD&&PLAYER&&(POD.snoods||[]).some(s=>s.kind==='person'&&s.of===PLAYER.id);
+  $('startPod').hidden=!!POD;$('startPod').textContent=AUTH?'Start a pod':'Sign in';
+  $('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
   $('go').classList.toggle('ghost',!POD);
   $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Stand-ins';
-  $('castNote').textContent=POD?(real<8?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
+  $('castNote').textContent=POD?(real<8&&POD.theme!=='lavender'?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
   if(state==='menu'){
     $('ovT').textContent=POD?POD.name:'Snoods with Friends';
-    $('ovP').textContent=!POD?'Turn your people into snoods. Start a pod, send the link to your family or friends, and fight for the high score.'
-      :POD.justJoined?'You’re in! Make your snood so everyone can pop you.'
-      :!real?'No snoods yet. Make one from a photo, then invite your people.'
-      :'Drag to aim, let go to launch. Match 3 or more of the same face to pop them.';
+    $('ovP').textContent=!POD?(AUTH?'Start a pod, or open an invite someone sent you.':'Turn your people into snoods. Start a pod, invite your family or friends, and fight for the high score.')
+      :!mine?'Playing as '+PLAYER.nick+'. Make your snood so everyone can pop you!'
+      :'Playing as '+PLAYER.nick+'. Drag to aim, let go to launch.';
     $('go').textContent=POD?'Play':'Just play';
   }
   if(!$('pp').hidden)ppRender();
+  if(!$('acct').hidden)acRender();
 }
-async function openPod(code,opts={}){
-  try{
-    const p=await rpc('get_pod',{p_code:code,p_key:KEY});
-    if(!p){forget(code);if(opts.fromLink)toast('That pod link doesn’t work. Ask for a new one?');if(POD&&POD.code===code)noPod();else applyPod();return false}
-    if(p.locked){
-      // not joined on this phone (or the owner locked everyone out): ask for the password
-      try{localStorage.removeItem(podCache(code))}catch(e){}
-      if(POD&&POD.code===code)noPod();
-      lockOpen(code,myPods().some(x=>x.code===code));return false}
-    const isNew=!myPods().some(x=>x.code===p.code);
-    if(opts.keepJoined&&POD&&POD.code===p.code)p.justJoined=POD.justJoined;else p.justJoined=!!(opts.joined&&!p.owner);
-    const switched=!POD||POD.code!==p.code;
-    POD=p;remember(p);
-    if(switched&&state!=='play'){state='menu';grid=null;$('hsForm').hidden=true;LB.pending=0;$('ov').hidden=false;document.body.classList.remove('playing')}
-    lsSet(podCache(p.code),{...p,justJoined:false});
-    if(location.hash!=='#pod='+p.code)history.replaceState(null,'','#pod='+p.code);
-    if(isNew&&opts.joined)track('join','');
-    applyPod();return true;
-  }catch(e){
-    const c=lsGet(podCache(code),null);
-    if(c&&(!POD||POD.code!==code)){POD=c;applyPod()}
-    toast(c?'Offline: showing saved pod. '+e.message:e.message);return false;
-  }
-}
-const reloadPod=()=>POD?openPod(POD.code,{keepJoined:true}):Promise.resolve();
-function noPod(){POD=null;if(state!=='play'){state='menu';grid=null;$('hsForm').hidden=true}lsSet(CUR_KEY,null);history.replaceState(null,'',location.pathname+location.search);applyPod()}
 
-// the password screen for a pod this phone hasn't joined yet
-function lockOpen(code,wasIn){LOCKED=code;$('lock').hidden=false;$('lock-pass').value='';
-  $('lock-msg').textContent=wasIn?'This pod’s password changed. Ask the person who started it for the new one.':'';
-  setTimeout(()=>{try{$('lock-pass').focus()}catch(e){}},50)}
-$('lock-form').addEventListener('submit',async e=>{e.preventDefault();const pass=$('lock-pass').value;if(!pass.trim()||!LOCKED)return;
-  const b=$('lock-form').querySelector('button');b.disabled=true;$('lock-msg').textContent='';
-  try{const ok=await rpc('join_pod',{p_code:LOCKED,p_pass:pass,p_key:KEY});
-    if(!ok){$('lock-msg').textContent='That’s not the password. Check with whoever invited you.';$('lock-pass').select()}
-    else{const c=LOCKED;LOCKED=null;$('lock').hidden=true;await openPod(c,{joined:true})}}
-  catch(err){$('lock-msg').textContent=err.message}
-  b.disabled=false});
-$('lock-cancel').addEventListener('click',()=>{forget(LOCKED);LOCKED=null;$('lock').hidden=true;if(!POD)noPod()});
+// ---------- signing in ----------
+function siOpen(){$('signin').hidden=false;$('si-msg').textContent='';$('si-1').hidden=false;$('si-2').hidden=true;setTimeout(()=>{try{$('si-email').focus()}catch(e){}},50)}
+$('si-1').addEventListener('submit',async e=>{e.preventDefault();const email=$('si-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('si-msg').textContent='That doesn’t look like an email address.';return}
+  const b=$('si-1').querySelector('button');b.disabled=true;$('si-msg').textContent='';
+  try{await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});$('si-to').textContent=email;$('si-1').hidden=true;$('si-2').hidden=false;setTimeout(()=>$('si-code').focus(),50)}
+  catch(err){$('si-msg').textContent=err.message}b.disabled=false});
+$('si-2').addEventListener('submit',async e=>{e.preventDefault();const code=$('si-code').value.replace(/\s/g,'');if(!code)return;
+  const b=$('si-2').querySelector('button[type=submit]');b.disabled=true;$('si-msg').textContent='';
+  try{setAuth(await authCall('verify',{type:'email',email:$('si-email').value.trim(),token:code}));$('signin').hidden=true;$('si-code').value='';track('signin','');await afterSignIn()}
+  catch(err){$('si-msg').textContent=/expired|invalid/i.test(err.message)?'That code didn’t work. Check it, or get a new one.':err.message}b.disabled=false});
+$('si-back').addEventListener('click',()=>{$('si-1').hidden=false;$('si-2').hidden=true});
+$('si-close').addEventListener('click',()=>$('signin').hidden=true);
+
+async function loadMe(){
+  ME=await rpc('swf_me');if(!ME){signedOut();return}
+  const ps=ME.players||[];PLAYER=ps.find(p=>p.id===lsGet(PLAYER_KEY,null))||ps[0]||null;
+  chips();if(!$('acct').hidden)acRender();if(!$('pp').hidden)ppRender();
+}
+async function afterSignIn(){
+  await loadMe();
+  if(!PLAYER){acOpen();return}
+  const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
+  if(pend&&pend.invite){await openInvite(pend.invite);return}
+  const code=(pend&&pend.pod)||codeOf(location.hash)||lsGet(PODK(PLAYER.id),null)||(PLAYER.pods[0]&&PLAYER.pods[0].code);
+  if(code)await openPod(code);else applyPod();
+  if(inboxCount())acOpen();
+}
+
+// ---------- players & inbox ----------
+function acOpen(){$('acct').hidden=false;$('ac-msg').textContent='';acRender()}
+function twoTap(b,label,fn){b.addEventListener('click',async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.dataset.was=b.textContent;b.textContent=label;return}
+  b.disabled=true;try{await fn()}finally{b.disabled=false;b.dataset.sure='';if(b.dataset.was)b.textContent=b.dataset.was}})}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function btn(txt,cls,fn){const b=el('button',cls,txt);b.type='button';if(fn)b.addEventListener('click',fn);return b}
+function toonCanvas(t,sz=64){const c=el('canvas');c.width=c.height=sz;c.style.width=c.style.height=Math.round(sz*.75)+'px';drawToon(c.getContext('2d'),sz/2,sz/2+2,sz*.78,t);return c}
+function acRender(){
+  const first=!!ME&&!(ME.players||[]).length;$('ac-first').hidden=!first;$('ac-main').hidden=first||!ME;$('ac-h').textContent=first?'Welcome':'Players';
+  if(!ME||first)return;
+  $('ac-email').textContent='Signed in as '+ME.email+'.';
+  // inbox: invites, then snoods waiting for my OK
+  const ib=$('ac-inbox');ib.textContent='';
+  if((ME.invites||[]).length)ib.appendChild(el('h4',null,'Invites'));
+  (ME.invites||[]).forEach(inv=>ib.appendChild(inviteCard(inv)));
+  if((ME.approvals||[]).length)ib.appendChild(el('h4',null,'Snoods waiting for your OK'));
+  (ME.approvals||[]).forEach(a=>{const c=el('div','card');c.appendChild(toonCanvas(frClean({...(a.toon||{}),kind:'',name:a.of}),96));
+    c.appendChild(el('p',null,a.by+' made a snood of '+a.of+' for “'+a.pod+'”. Is it OK to put it in the game?'));
+    const bs=el('div','ed-btns');
+    bs.append(btn('No thanks','ghost',async()=>{try{await rpc('swf_review_snood',{p_id:a.id,p_ok:false});toast('Okay, it’s gone.');await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
+      btn('Looks good','',async()=>{try{await rpc('swf_review_snood',{p_id:a.id,p_ok:true});toast(a.of+'’s snood is in!');await loadMe();await reloadPod()}catch(e){$('ac-msg').textContent=e.message}}));
+    c.appendChild(bs);ib.appendChild(c)});
+  // players
+  const box=$('ac-players');box.textContent='';
+  (ME.players||[]).forEach(p=>{const row=el('div','ed-row'),w=el('span','who',p.nick+(p.kid?'':' (you)'));
+    w.appendChild(el('small',null,p.pods.length?'In '+p.pods.map(x=>x.name).join(', '):'Not in any pods yet'));row.appendChild(w);
+    if(PLAYER&&p.id===PLAYER.id)row.appendChild(el('span','tag','playing'));
+    else row.appendChild(btn('Play','',()=>{choosePlayer(p.id);$('acct').hidden=true}));
+    if(p.kid){const x=btn('Remove','ghost');twoTap(x,'Sure?',async()=>{try{await rpc('swf_remove_player',{p_id:p.id});const was=PLAYER&&PLAYER.id===p.id;await loadMe();if(was&&ME.players[0])choosePlayer(ME.players[0].id,true);acRender()}catch(e){$('ac-msg').textContent=e.message}});row.appendChild(x)}
+    box.appendChild(row)});
+}
+function inviteCard(inv){
+  const c=el('div','card');c.appendChild(el('p',null,inv.from+' invited you to the pod “'+inv.pod+'”. Who’s joining?'));
+  const rows=(ME.players||[]).map(p=>{const j=el('input');j.type='checkbox';j.checked=!p.kid;const k=el('input');k.type='checkbox';
+    const l1=el('label');l1.append(j,document.createTextNode(p.nick+' joins'));
+    const l2=el('label');l2.style.marginLeft='26px';l2.style.fontSize='13px';l2.append(k,document.createTextNode('OK for people in this pod to make snoods of '+(p.kid?p.nick:'me')+'. You’ll approve each one.'));
+    c.append(l1,l2);return {p,j,k}});
+  const bs=el('div','ed-btns');
+  bs.append(btn('No thanks','ghost',async()=>{try{await rpc('swf_decline_invite',{p_token:inv.token});await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
+    btn('Join','',async()=>{const pick=rows.filter(r=>r.j.checked);if(!pick.length){$('ac-msg').textContent='Tick who’s joining.';return}
+      try{const code=await rpc('swf_accept_invite',{p_token:inv.token,p_players:pick.map(r=>r.p.id),p_consent:pick.map(r=>r.k.checked)});track('join','');
+        await loadMe();if(!pick.some(r=>r.p.id===PLAYER.id)){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
+        toast('You’re in! Make your snood, or an animal or alien.')}catch(e){$('ac-msg').textContent=e.message}}));
+  c.appendChild(bs);return c;
+}
+function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
+  const code=lsGet(PODK(id),null)||(p.pods[0]&&p.pods[0].code);if(code)openPod(code);else{POD=null;setHash('');applyPod()}if(!quiet)toast('Now playing as '+p.nick)}
+$('ac-firstf').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-firstnick').value.trim();if(!n)return;
+  try{await rpc('swf_add_player',{p_nick:n,p_kid:false});await afterSignIn();acOpen()}catch(err){$('ac-msg').textContent=err.message}});
+$('ac-kid').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-kidnick').value.trim();if(!n)return;
+  try{await rpc('swf_add_player',{p_nick:n,p_kid:true});$('ac-kidnick').value='';await loadMe();toast(n+' added. Invites to your email can include them.')}catch(err){$('ac-msg').textContent=err.message}});
+$('ac-out').addEventListener('click',async()=>{try{if(AUTH)await authCall('logout',{},AUTH.at)}catch(e){}$('acct').hidden=true;signedOut();setHash('');toast('Signed out.')});
+twoTap($('ac-delete'),'Tap again: delete everything',async()=>{try{await rpc('swf_delete_me');$('acct').hidden=true;signedOut();setHash('');toast('Your account and everything about your players is deleted.')}catch(e){$('ac-msg').textContent=e.message}});
+$('ac-close').addEventListener('click',()=>$('acct').hidden=true);
+$('acctChip').addEventListener('click',()=>{if(!AUTH)siOpen();else acOpen()});
+
+// ---------- pods ----------
+async function openPod(code){
+  if(!PLAYER)return false;
+  try{
+    const p=await rpc('swf_get_pod',{p_code:code,p_player:PLAYER.id});
+    if(!p){if(POD&&POD.code===code)POD=null;setHash('');applyPod();toast(PLAYER.nick+' isn’t in that pod. Ask for an invite!');return false}
+    const switched=!POD||POD.code!==p.code;POD=p;lsSet(PODK(PLAYER.id),p.code);
+    if(switched&&state!=='play'){state='menu';grid=null;$('hsForm').hidden=true;LB.pending=0;$('ov').hidden=false;document.body.classList.remove('playing')}
+    if(codeOf(location.hash)!==p.code)setHash('pod='+p.code);
+    applyPod();return true;
+  }catch(e){toast(e.message);return false}
+}
+const reloadPod=()=>POD&&PLAYER?openPod(POD.code):Promise.resolve();
+async function openInvite(tok){
+  if(!AUTH){lsSet(PEND_KEY,{invite:tok});setHash('');toast('Sign in with the email the invite was sent to.');siOpen();return}
+  try{const i=await rpc('swf_invite_info',{p_token:tok});setHash(POD?'pod='+POD.code:'');
+    if(!i){toast('That invite link doesn’t work.');return}
+    if(!i.mine){toast('That invite was sent to a different email. Sign in with that one.');return}
+    if(i.status==='accepted'&&i.code){await openPod(i.code);return}
+    if(i.status!=='pending'){toast('That invite was already used.');return}
+    await loadMe();acOpen();
+  }catch(e){toast(e.message)}
+}
 
 let toastT=0;
-function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4000)}
-async function invite(){
-  if(!POD)return;const url=podLink(),text='Come play Snoods with Friends in our pod! Ask me for the pod password.';
-  if(navigator.share){try{await navigator.share({title:'Snoods with Friends',text,url});toast('Remember to tell them the pod password.');return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied! Tell them the password yourself.')}catch(e){ppOpen();$('pp-link').select()}
-}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4500)}
 
-// the Pods panel: this pod's snoods, settings for whoever started it, switching, starting and joining
-function ppOpen(){$('pp').hidden=false;$('pp-msg').textContent='';ppRender()}
-function twoTap(b,label,fn){b.addEventListener('click',async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=label;return}b.disabled=true;await fn();b.disabled=false})}
+function ppOpen(){$('pp').hidden=false;$('pp-msg').textContent='';$('pp-invlink').hidden=true;ppRender()}
 function ppRender(){
-  $('pp-cur').hidden=!POD;$('pp-owner').hidden=!(POD&&POD.owner);
-  if(POD){$('pp-name').textContent=POD.name;$('pp-link').value=podLink();
-    $('pp-devices').textContent=POD.devices?'Joined on '+POD.devices+(POD.devices===1?' phone':' phones')+'.':'';
-    $('pp-leave').textContent=POD.owner?'Forget this pod on this phone':'Leave this pod';
-    const box=$('pp-members');box.textContent='';const ms=Array.isArray(POD.members)?POD.members:[];
-    if(POD.preset==='lavender'){const n=document.createElement('p');n.className='ed-small';n.textContent='The whole Lavender crew is built in. Snoods added here join them.';box.appendChild(n)}
-    if(!ms.length&&POD.preset!=='lavender'){const n=document.createElement('p');n.className='ed-small';n.textContent='No snoods yet.';box.appendChild(n)}
-    ms.forEach(m=>{const row=document.createElement('div');row.className='ed-row';
-      const c=document.createElement('canvas');c.width=c.height=80;drawToon(c.getContext('2d'),40,42,62,frClean({...(m.toon||{}),name:m.name}));
-      const n=document.createElement('span');n.textContent=m.name+(m.mine?' (made on this phone)':'');row.append(c,n);
-      if(m.mine||POD.owner){const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Remove';
-        twoTap(b,'Sure?',async()=>{try{await rpc('remove_member',{p_code:POD.code,p_id:m.id,p_key:KEY});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}});
-        row.appendChild(b)}
-      box.appendChild(row)})}
-  const del=$('pp-delete');del.dataset.sure='';del.textContent='Delete this pod';
-  const list=$('pp-list');list.textContent='';const mine=myPods().filter(p=>!POD||p.code!==POD.code);
+  $('pp-cur').hidden=!POD;
+  if(ME&&ME.admin&&!$('pp-theme').querySelector('[value=lavender]')){const o=el('option',null,'The Lavender crew');o.value='lavender';$('pp-theme').appendChild(o)}
+  if(POD){$('pp-name').textContent=POD.name;
+    const pb=$('pp-players');pb.textContent='';
+    (POD.players||[]).forEach(p=>{const row=el('div','ed-row'),w=el('span','who',p.nick+(p.host?' (host)':''));
+      w.appendChild(el('small',null,p.consent?'OK with snoods of them (approves each one)':'No snoods of them'));row.appendChild(w);
+      if(p.mine){const me=p.id===PLAYER.id,b=btn(p.consent?'Stop snoods of '+(me?'me':p.nick):'OK snoods of '+(me?'me':p.nick),'ghost',async()=>{
+        try{await rpc('swf_set_consent',{p_code:POD.code,p_player:p.id,p_on:!p.consent});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}});
+        b.style.fontSize='13px';row.appendChild(b)}
+      pb.appendChild(row)});
+    const sb=$('pp-snoods');sb.textContent='';const own=podToons();
+    if(!own.length)sb.appendChild(el('p','ed-small',POD.theme==='lavender'?'Just the Lavender crew so far.':'None yet: the stand-ins are holding the spots.'));
+    (POD.snoods||[]).forEach((s,i)=>{const row=el('div','ed-row');row.appendChild(toonCanvas(own[i]));
+      const w=el('span','who',s.name);w.appendChild(el('small',null,(s.kind==='person'?'':s.kind==='animal'?'Animal · ':'Alien · ')+'made by '+s.by));row.appendChild(w);
+      if(s.can_remove){const b=btn(s.kind==='person'&&s.of===PLAYER.id?'Hide':'Remove','ghost');twoTap(b,'Sure?',async()=>{try{await rpc('swf_remove_snood',{p_id:s.id});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}});row.appendChild(b)}
+      sb.appendChild(row)});
+    (POD.waiting||[]).forEach(w=>sb.appendChild(el('p','ed-small','Your snood of '+w.name+' is waiting for their OK.')));
+    $('pp-delete').hidden=!POD.host_mine;
+  }
+  const list=$('pp-list');list.textContent='';const mine=PLAYER?PLAYER.pods.filter(p=>!POD||p.code!==POD.code):[];
   $('pp-otherwrap').hidden=!mine.length;
-  mine.forEach(p=>{const row=document.createElement('div');row.className='ed-row';const n=document.createElement('span');n.textContent=p.name;
-    const go=document.createElement('button');go.type='button';go.textContent='Open';go.addEventListener('click',async()=>{go.disabled=true;$('pp').hidden=true;if(!await openPod(p.code)){go.disabled=false}});
-    const x=document.createElement('button');x.type='button';x.className='ghost';x.textContent='Forget';x.title='Remove from this phone (the pod itself stays)';
-    x.addEventListener('click',()=>{forget(p.code);ppRender()});
-    row.append(n,go,x);list.appendChild(row)});
+  mine.forEach(p=>{const row=el('div','ed-row');row.append(el('span','who',p.name),btn('Open','',async()=>{$('pp').hidden=true;await openPod(p.code)}));list.appendChild(row)});
 }
-$('pp-new').addEventListener('submit',async e=>{e.preventDefault();const name=$('pp-newname').value.trim(),pass=$('pp-newpass').value;
-  if(!name){$('pp-newname').focus();return}if(pass.trim().length<4){$('pp-msg').textContent='Pick a pod password, at least 4 letters or numbers.';$('pp-newpass').focus();return}
+$('pp-new').addEventListener('submit',async e=>{e.preventDefault();const name=$('pp-newname').value.trim();if(!name){$('pp-newname').focus();return}
   const b=$('pp-new').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
-  try{const code=await rpc('create_pod',{p_name:name,p_pass:pass,p_key:KEY,p_theme:$('pp-theme').value});track('pod','');$('pp-newname').value='';$('pp-newpass').value='';
-    if(await openPod(code)){$('pp').hidden=true;toast('Pod started! Make your snood, then invite your people.');frOpen()}}
+  try{const code=await rpc('swf_create_pod',{p_name:name,p_theme:$('pp-theme').value,p_player:PLAYER.id});track('pod','');$('pp-newname').value='';
+    await loadMe();if(await openPod(code)){toast('Pod started! Invite your people, and make some snoods.');ppRender()}}
   catch(err){$('pp-msg').textContent=err.message}b.disabled=false});
-$('pp-join').addEventListener('submit',async e=>{e.preventDefault();const code=codeOf($('pp-code').value);
-  if(!code){$('pp-msg').textContent='Paste the whole invite link, or just the code after pod=';return}
-  $('pp-code').value='';$('pp').hidden=true;await openPod(code,{fromLink:true})});
-$('pp-leave').addEventListener('click',async()=>{if(!POD)return;const c=POD.code;
-  if(!POD.owner){try{await rpc('leave_pod',{p_code:c,p_key:KEY})}catch(e){}}
-  forget(c);noPod();ppRender()});
-$('pp-pass').addEventListener('submit',async e=>{e.preventDefault();const pass=$('pp-newpass2').value,kick=$('pp-kick').checked;
-  if(pass.trim().length<4){$('pp-msg').textContent='The password needs at least 4 letters or numbers.';return}
-  try{await rpc('set_pod_pass',{p_code:POD.code,p_key:KEY,p_pass:pass,p_kick:kick});$('pp-newpass2').value='';$('pp-kick').checked=false;
-    await reloadPod();toast(kick?'New password set. Everyone else needs it to get back in.':'New password set. Phones already in stay in.')}
-  catch(err){$('pp-msg').textContent=err.message}});
-twoTap($('pp-delete'),'Tap again: delete everything',async()=>{const c=POD.code;
-  try{await rpc('delete_pod',{p_code:c,p_key:KEY});forget(c);$('pp').hidden=true;noPod();toast('Pod deleted, with all its snoods and scores.')}
-  catch(err){$('pp-msg').textContent=err.message}});
-$('pp-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pp-link').value);toast('Link copied! Tell them the password yourself.')}catch(e){$('pp-link').select()}});
+$('pp-inv').addEventListener('submit',async e=>{e.preventDefault();const email=$('pp-email').value.trim();if(!email)return;
+  const b=$('pp-inv').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
+  try{const tok=await rpc('swf_invite',{p_code:POD.code,p_player:PLAYER.id,p_email:email});track('invite','');$('pp-email').value='';
+    $('pp-link').value=BASE+'#invite='+tok;$('pp-invnote').textContent='Invited '+email+'. If they already play, it’s waiting in their account. Otherwise send them this link. It only works for that email.';$('pp-invlink').hidden=false}
+  catch(err){$('pp-msg').textContent=err.message}b.disabled=false});
+$('pp-copy').addEventListener('click',async()=>{const url=$('pp-link').value,text='Come play Snoods with Friends in our pod “'+POD.name+'”!';
+  if(navigator.share){try{await navigator.share({title:'Snoods with Friends',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied.')}catch(e){$('pp-link').select()}});
+twoTap($('pp-leave'),'Tap again to leave',async()=>{try{await rpc('swf_leave_pod',{p_code:POD.code,p_player:PLAYER.id});try{localStorage.removeItem(PODK(PLAYER.id))}catch(e){}
+  POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('You left the pod.')}catch(e){$('pp-msg').textContent=e.message}});
+twoTap($('pp-delete'),'Tap again: delete it all',async()=>{try{await rpc('swf_delete_pod',{p_code:POD.code});POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('Pod deleted.')}catch(e){$('pp-msg').textContent=e.message}});
 $('pp-close').addEventListener('click',()=>$('pp').hidden=true);
 $('podChip').addEventListener('click',ppOpen);
-$('startPod').addEventListener('click',()=>{ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
-$('invite').addEventListener('click',invite);
-window.addEventListener('hashchange',()=>{const c=codeOf(location.hash);if(c&&(!POD||POD.code!==c))openPod(c,{fromLink:true})});
-setInterval(()=>{if(POD&&!$('ov').hidden&&!document.hidden)reloadPod()},30000);
+$('startPod').addEventListener('click',()=>{if(!AUTH){siOpen();return}if(!PLAYER){acOpen();return}ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
+$('invite').addEventListener('click',()=>{ppOpen();setTimeout(()=>{$('pp-email').scrollIntoView({block:'center'});$('pp-email').focus()},50)});
+window.addEventListener('hashchange',()=>{const t=invOf(location.hash),c=codeOf(location.hash);if(t)openInvite(t);else if(c&&AUTH&&(!POD||POD.code!==c))openPod(c)});
+setInterval(async()=>{if(AUTH&&!document.hidden&&!$('ov').hidden){try{await loadMe();await reloadPod()}catch(e){}}},30000);
 
-// start: the pod in the link, else the last one used on this phone
-{const fromLink=codeOf(location.hash),last=lsGet(CUR_KEY,null),code=fromLink||last;
-  if(code){const c=lsGet(podCache(code),null);if(c){POD=c;applyPod()}else applyPod();openPod(code,{fromLink:!!fromLink})}else applyPod()}
+// ---------- start ----------
+(async()=>{
+  // coming back from the sign-in link in the email
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('access_token')){setAuth({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')});setHash('');track('signin','')}
+  else if(h.get('error_description')){setHash('');toast('That sign-in link didn’t work: '+h.get('error_description'))}
+  const tok=invOf(location.hash);
+  applyPod();
+  if(!AUTH){if(tok)openInvite(tok);else{const c=codeOf(location.hash);if(c){lsSet(PEND_KEY,{pod:c});toast('Sign in to open that pod.')}}return}
+  try{if(tok){await loadMe();if(PLAYER)await openInvite(tok);else{lsSet(PEND_KEY,{invite:tok});acOpen()}}else await afterSignIn()}catch(e){toast(e.message)}
+})();
 
 renderLB();
 level=1;score=0;grid=null;loop();

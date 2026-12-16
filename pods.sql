@@ -1,231 +1,376 @@
--- Pods for Snoods with Friends.
--- Paste this whole file into Supabase: SQL Editor -> New query -> Run.
--- FIRST change LAVENDER-PASSWORD-HERE (near the bottom) to the password for the Lavender Boys pod.
--- Safe to run again: it only adds or updates what's needed.
+-- Snoods with Friends: accounts, players, pods, invites, snoods and scores.
+-- Paste this whole file into Supabase: SQL Editor -> New query -> Run. Safe to run again.
+-- FIRST change YOUR-EMAIL-HERE (near the bottom) to the email you'll sign in with.
+-- That makes you the game's admin, which lets you start the Lavender Boys pod.
 --
--- Every pod is private. Getting in takes the invite link AND the pod password, once per phone.
--- After that the phone holds a secret device key; the database stores only a hash of it.
--- Photos are never uploaded: only the cartoon recipe (shape, hair, colors...) and a first name or nickname.
--- Nothing here can be read directly: everything goes through the functions below.
+-- How it fits together:
+-- * Grown-ups sign in with their email (Supabase Auth, one-time code). Kids are nickname-only players
+--   on a grown-up's account: no kid emails, ever.
+-- * A pod is private. You get in by an invite sent to your grown-up's email, accepted while signed in.
+-- * Snoods of animals and aliens go straight in. A snood of a person must be of a player in the pod,
+--   who has said OK to snoods of them, and it waits for that player's account to approve it.
+--   Snoods you make of yourself, or of your own kids, go straight in.
+-- * Photos are never uploaded. Only cartoon recipes.
+-- Tables can't be read directly (no policies): everything goes through the functions below,
+-- which check auth.uid(). Signed-out visitors can't call any of them.
 
-create table if not exists public.pods (
+create table if not exists public.swf_admins (email text primary key);
+
+create table if not exists public.swf_players (
+  id uuid primary key default gen_random_uuid(),
+  account uuid not null references auth.users(id) on delete cascade,
+  nick text not null,
+  is_kid boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists swf_players_account on public.swf_players(account);
+
+create table if not exists public.swf_pods (
   code text primary key,
   name text not null,
-  preset text,                -- 'lavender' = the built-in Lavender Boys crew is part of the cast
+  theme text not null default 'animals',      -- animals, aliens, mix, lavender
+  host uuid references public.swf_players(id) on delete set null,
   created_at timestamptz not null default now()
 );
-alter table public.pods add column if not exists pass_hash text;
-alter table public.pods add column if not exists theme text;   -- stand-ins: animals, aliens or mix
-create table if not exists public.pod_devices (
-  pod text not null references public.pods(code) on delete cascade,
-  dev text not null,          -- sha256 of the phone's secret key
-  is_owner boolean not null default false,
-  created_at timestamptz not null default now(),
-  primary key (pod, dev)
+
+create table if not exists public.swf_pod_players (
+  pod text not null references public.swf_pods(code) on delete cascade,
+  player uuid not null references public.swf_players(id) on delete cascade,
+  consent boolean not null default false,     -- OK for others in this pod to make snoods of them (each still needs approval)
+  joined_at timestamptz not null default now(),
+  primary key (pod, player)
 );
-create table if not exists public.pod_members (
+create index if not exists swf_pod_players_player on public.swf_pod_players(player);
+
+create table if not exists public.swf_invites (
+  token text primary key,
+  pod text not null references public.swf_pods(code) on delete cascade,
+  email text not null,
+  invited_by uuid references public.swf_players(id) on delete set null,
+  status text not null default 'pending',     -- pending, accepted, declined
+  created_at timestamptz not null default now()
+);
+create index if not exists swf_invites_email on public.swf_invites(lower(email));
+
+create table if not exists public.swf_snoods (
   id bigint generated always as identity primary key,
-  pod text not null references public.pods(code) on delete cascade,
+  pod text not null references public.swf_pods(code) on delete cascade,
+  kind text not null check (kind in ('person', 'animal', 'alien')),
+  of_player uuid references public.swf_players(id) on delete cascade,   -- who a person snood is of
+  made_by uuid references public.swf_players(id) on delete set null,
   name text not null,
-  toon jsonb not null,        -- the cartoon recipe, never a photo
+  toon jsonb not null,                        -- the cartoon recipe, never a photo
+  status text not null default 'live' check (status in ('live', 'pending')),
   created_at timestamptz not null default now()
 );
-alter table public.pod_members add column if not exists dev text;   -- device that made it
-create index if not exists pod_members_pod on public.pod_members(pod);
-create table if not exists public.pod_scores (
+create index if not exists swf_snoods_pod on public.swf_snoods(pod);
+
+create table if not exists public.swf_scores (
   id bigint generated always as identity primary key,
-  pod text not null references public.pods(code) on delete cascade,
+  pod text not null references public.swf_pods(code) on delete cascade,
+  player uuid references public.swf_players(id) on delete cascade,
   name text not null,
   score int not null,
   level int,
   created_at timestamptz not null default now()
 );
-alter table public.pod_scores add column if not exists dev text;
-create index if not exists pod_scores_pod on public.pod_scores(pod, score desc);
-create table if not exists public.pod_fails (   -- wrong password tries, to stop guessing
-  pod text not null,
-  at timestamptz not null default now()
-);
-create index if not exists pod_fails_pod on public.pod_fails(pod, at);
--- leftovers from the first draft of this file, if it was ever run
-alter table public.pods drop column if exists owner_sid;
-alter table public.pod_members drop column if exists sid;
-alter table public.pod_scores drop column if exists sid;
+create index if not exists swf_scores_pod on public.swf_scores(pod, score desc);
 
-alter table public.pods enable row level security;
-alter table public.pod_devices enable row level security;
-alter table public.pod_members enable row level security;
-alter table public.pod_scores enable row level security;
-alter table public.pod_fails enable row level security;
+alter table public.swf_admins enable row level security;
+alter table public.swf_players enable row level security;
+alter table public.swf_pods enable row level security;
+alter table public.swf_pod_players enable row level security;
+alter table public.swf_invites enable row level security;
+alter table public.swf_snoods enable row level security;
+alter table public.swf_scores enable row level security;
 
-drop function if exists public.create_pod(text,text);
-drop function if exists public.create_pod(text,text,text);
-drop function if exists public.create_pod(text,text,text,text);
-drop function if exists public.get_pod(text,text);
-drop function if exists public.join_pod(text,text,text);
-drop function if exists public.leave_pod(text,text);
-drop function if exists public.set_pod_pass(text,text,text,boolean);
-drop function if exists public.delete_pod(text,text);
-drop function if exists public.add_member(text,text,jsonb,text);
-drop function if exists public.remove_member(text,bigint,text);
-drop function if exists public.add_score(text,text,int,int,text);
-
--- helpers (not callable from the game)
-create or replace function public.pod_code() returns text language plpgsql volatile as $$
+-- ---------- helpers (not callable from the game) ----------
+create or replace function public.swf_code(n int) returns text language plpgsql volatile as $$
 declare a text := 'abcdefghjkmnpqrstuvwxyz23456789'; s text := ''; i int;
 begin
-  for i in 1..10 loop s := s || substr(a, 1 + get_byte(uuid_send(gen_random_uuid()), 0) % 31, 1); end loop;
+  for i in 1..n loop s := s || substr(a, 1 + get_byte(uuid_send(gen_random_uuid()), 0) % 31, 1); end loop;
   return s;
 end $$;
-create or replace function public.pod_hash(t text) returns text language sql immutable as $$
-  select encode(sha256(convert_to(coalesce(t, ''), 'UTF8')), 'hex');
+-- is this player on my account?
+create or replace function public.swf_mine(p uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (select 1 from swf_players where id = p and account = auth.uid());
 $$;
--- passwords are hashed with the pod's code so the same password in two pods looks different
-create or replace function public.pod_pass_hash(p_code text, p_pass text) returns text language sql immutable as $$
-  select public.pod_hash(p_code || ':' || lower(trim(coalesce(p_pass, ''))));
+-- is this player mine and in the pod?
+create or replace function public.swf_in(c text, p uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select swf_mine(p) and exists (select 1 from swf_pod_players where pod = c and player = p);
 $$;
-create or replace function public.pod_in(p_code text, p_key text) returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from pod_devices where pod = p_code and dev = pod_hash(p_key)) and length(coalesce(p_key, '')) >= 20;
+-- is the pod's host on my account?
+create or replace function public.swf_host_mine(c text) returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and exists (select 1 from swf_pods d join swf_players pl on pl.id = d.host where d.code = c and pl.account = auth.uid());
 $$;
-create or replace function public.pod_is_owner(p_code text, p_key text) returns boolean language sql stable security definer set search_path = public as $$
-  select exists (select 1 from pod_devices where pod = p_code and dev = pod_hash(p_key) and is_owner) and length(coalesce(p_key, '')) >= 20;
+create or replace function public.swf_is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from swf_admins where lower(email) = lower(coalesce(auth.email(), '')));
 $$;
-
-create or replace function public.create_pod(p_name text, p_pass text, p_key text, p_theme text)
-returns text language plpgsql security definer set search_path = public as $$
-declare c text; n int;
+-- one live person snood per player per pod: a newer one replaces the old
+create or replace function public.swf_keep_newest(c text, p uuid, keep bigint) returns void language sql security definer set search_path = public as $$
+  delete from swf_snoods where pod = c and of_player = p and kind = 'person' and status = 'live' and id <> keep;
+$$;
+-- when a player leaves: their snoods go, and the pod gets a new host if needed (or goes, if empty)
+create or replace function public.swf_drop_from_pod(c text, p uuid) returns void language plpgsql security definer set search_path = public as $$
 begin
-  if coalesce(length(trim(p_name)), 0) = 0 then raise exception 'Give your pod a name'; end if;
-  if coalesce(length(trim(p_pass)), 0) < 4 then raise exception 'The password needs at least 4 letters or numbers'; end if;
-  if length(coalesce(p_key, '')) < 20 then raise exception 'Bad device key'; end if;
-  select count(*) into n from pod_devices where dev = pod_hash(p_key) and is_owner and created_at > now() - interval '1 day';
-  if n >= 10 then raise exception 'That''s a lot of pods for one day. Try again tomorrow.'; end if;
-  loop c := pod_code(); exit when not exists (select 1 from pods where code = c); end loop;
-  insert into pods(code, name, pass_hash, theme) values (c, left(trim(p_name), 40), pod_pass_hash(c, p_pass),
-    case when p_theme in ('animals', 'aliens', 'mix') then p_theme else 'animals' end);
-  insert into pod_devices(pod, dev, is_owner) values (c, pod_hash(p_key), true);
-  return c;
+  delete from swf_pod_players where pod = c and player = p;
+  delete from swf_snoods where pod = c and of_player = p;
+  if exists (select 1 from swf_pods where code = c and host = p) then
+    update swf_pods set host = (select player from swf_pod_players where pod = c order by joined_at limit 1) where code = c;
+  end if;
+  if not exists (select 1 from swf_pod_players where pod = c) then delete from swf_pods where code = c; end if;
 end $$;
 
-create or replace function public.join_pod(p_code text, p_pass text, p_key text)
-returns boolean language plpgsql security definer set search_path = public as $$
-declare h text;
-begin
-  p_code := lower(p_code);
-  select pass_hash into h from pods where code = p_code;
-  if not found then raise exception 'That pod link doesn''t work'; end if;
-  if length(coalesce(p_key, '')) < 20 then raise exception 'Bad device key'; end if;
-  if (select count(*) from pod_fails where pod = p_code and at > now() - interval '1 hour') >= 10 then
-    raise exception 'Too many wrong passwords. Try again in an hour.';
-  end if;
-  if h is null or h <> pod_pass_hash(p_code, p_pass) then
-    insert into pod_fails(pod) values (p_code);
-    return false;
-  end if;
-  insert into pod_devices(pod, dev) values (p_code, pod_hash(p_key)) on conflict do nothing;
-  return true;
-end $$;
-
--- returns null if the pod doesn't exist, {"locked": true} if this phone hasn't joined
-create or replace function public.get_pod(p_code text, p_key text)
-returns json language plpgsql stable security definer set search_path = public as $$
-declare d text := pod_hash(p_key); r json;
-begin
-  p_code := lower(p_code);
-  if not exists (select 1 from pods where code = p_code) then return null; end if;
-  if not pod_in(p_code, p_key) then return json_build_object('locked', true); end if;
+-- ---------- me: my players, their pods, invites to my email, snoods waiting for my OK ----------
+create or replace function public.swf_me() returns json language sql stable security definer set search_path = public as $$
   select json_build_object(
-    'code', p.code, 'name', p.name, 'preset', p.preset, 'theme', p.theme,
-    'owner', pod_is_owner(p.code, p_key),
-    'devices', (select count(*) from pod_devices where pod = p.code),
-    'members', coalesce((select json_agg(json_build_object('id', m.id, 'name', m.name, 'toon', m.toon, 'mine', coalesce(m.dev = d, false)) order by m.created_at)
-                         from pod_members m where m.pod = p.code), '[]'::json),
-    'all', coalesce((select json_agg(x) from (select name, score, level, created_at from pod_scores s
-                     where s.pod = p.code order by score desc, created_at limit 10) x), '[]'::json),
-    'week', coalesce((select json_agg(x) from (select name, score, level, created_at from pod_scores s
-                      where s.pod = p.code and s.created_at > now() - interval '7 days' order by score desc, created_at limit 10) x), '[]'::json)
-  ) into r from pods p where p.code = p_code;
-  return r;
-end $$;
-
-create or replace function public.leave_pod(p_code text, p_key text)
-returns void language sql security definer set search_path = public as $$
-  delete from pod_devices where pod = lower(p_code) and dev = pod_hash(p_key) and not is_owner;
+    'email', auth.email(),
+    'admin', swf_is_admin(),
+    'players', coalesce((select json_agg(json_build_object('id', p.id, 'nick', p.nick, 'kid', p.is_kid,
+        'pods', coalesce((select json_agg(json_build_object('code', d.code, 'name', d.name) order by pp.joined_at)
+                          from swf_pod_players pp join swf_pods d on d.code = pp.pod where pp.player = p.id), '[]'::json))
+        order by p.is_kid, p.created_at) from swf_players p where p.account = auth.uid()), '[]'::json),
+    'invites', coalesce((select json_agg(json_build_object('token', i.token, 'pod', d.name, 'from', coalesce(f.nick, 'Someone')) order by i.created_at)
+        from swf_invites i join swf_pods d on d.code = i.pod left join swf_players f on f.id = i.invited_by
+        where i.status = 'pending' and lower(i.email) = lower(auth.email())), '[]'::json),
+    'approvals', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'of', o.nick, 'by', coalesce(m.nick, 'Someone'), 'toon', s.toon) order by s.created_at)
+        from swf_snoods s join swf_players o on o.id = s.of_player join swf_pods d on d.code = s.pod left join swf_players m on m.id = s.made_by
+        where s.status = 'pending' and o.account = auth.uid()), '[]'::json)
+  ) where auth.uid() is not null;
 $$;
 
--- owner only: new password; optionally lock out every other phone (they'd need the new password)
-create or replace function public.set_pod_pass(p_code text, p_key text, p_pass text, p_kick boolean)
-returns void language plpgsql security definer set search_path = public as $$
+-- ---------- players ----------
+create or replace function public.swf_add_player(p_nick text, p_kid boolean) returns uuid language plpgsql security definer set search_path = public as $$
+declare i uuid; n int;
 begin
-  if not pod_is_owner(p_code, p_key) then raise exception 'Only the person who started the pod can do that'; end if;
-  if coalesce(length(trim(p_pass)), 0) < 4 then raise exception 'The password needs at least 4 letters or numbers'; end if;
-  update pods set pass_hash = pod_pass_hash(p_code, p_pass) where code = p_code;
-  if p_kick then delete from pod_devices where pod = p_code and not is_owner; end if;
-end $$;
-
--- owner only: deletes the pod and every snood and score in it, for good
-create or replace function public.delete_pod(p_code text, p_key text)
-returns void language plpgsql security definer set search_path = public as $$
-begin
-  if not pod_is_owner(p_code, p_key) then raise exception 'Only the person who started the pod can do that'; end if;
-  delete from pods where code = p_code;
-  delete from pod_fails where pod = p_code;
-end $$;
-
-create or replace function public.add_member(p_code text, p_name text, p_toon jsonb, p_key text)
-returns bigint language plpgsql security definer set search_path = public as $$
-declare i bigint;
-begin
-  if not pod_in(p_code, p_key) then raise exception 'This phone isn''t in that pod'; end if;
-  if (select count(*) from pod_members where pod = p_code) >= 60 then raise exception 'This pod is full (60 snoods)'; end if;
-  if length(p_toon::text) > 2000 then raise exception 'Snood too big'; end if;
-  insert into pod_members(pod, name, toon, dev) values (p_code, left(coalesce(nullif(trim(p_name), ''), 'Friend'), 16), p_toon, pod_hash(p_key))
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  if coalesce(length(trim(p_nick)), 0) = 0 then raise exception 'Pick a nickname'; end if;
+  select count(*) into n from swf_players where account = auth.uid();
+  if n >= 8 then raise exception 'That''s the most players for one account'; end if;
+  insert into swf_players(account, nick, is_kid) values (auth.uid(), left(trim(p_nick), 16), case when n = 0 then false else coalesce(p_kid, true) end)
   returning id into i;
   return i;
 end $$;
 
-create or replace function public.remove_member(p_code text, p_id bigint, p_key text)
-returns boolean language plpgsql security definer set search_path = public as $$
+create or replace function public.swf_rename_player(p_id uuid, p_nick text) returns void language plpgsql security definer set search_path = public as $$
 begin
-  if not pod_in(p_code, p_key) then raise exception 'This phone isn''t in that pod'; end if;
-  delete from pod_members m where m.id = p_id and m.pod = p_code and (m.dev = pod_hash(p_key) or pod_is_owner(p_code, p_key));
-  return found;
+  if not swf_mine(p_id) then raise exception 'Not your player'; end if;
+  if coalesce(length(trim(p_nick)), 0) = 0 then raise exception 'Pick a nickname'; end if;
+  update swf_players set nick = left(trim(p_nick), 16) where id = p_id;
+  update swf_snoods set name = left(trim(p_nick), 16) where of_player = p_id and kind = 'person';
 end $$;
 
-create or replace function public.add_score(p_code text, p_name text, p_score int, p_level int, p_key text)
-returns void language plpgsql security definer set search_path = public as $$
+-- removes a kid player and everything about them
+create or replace function public.swf_remove_player(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
+declare c text;
 begin
-  if not pod_in(p_code, p_key) then raise exception 'This phone isn''t in that pod'; end if;
+  if not swf_mine(p_id) then raise exception 'Not your player'; end if;
+  if not (select is_kid from swf_players where id = p_id) then raise exception 'To remove yourself, delete your account'; end if;
+  for c in select pod from swf_pod_players where player = p_id loop perform swf_drop_from_pod(c, p_id); end loop;
+  delete from swf_players where id = p_id;
+end $$;
+
+-- deletes the account: every player on it, their snoods and scores, and the sign-in itself
+create or replace function public.swf_delete_me() returns void language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  if auth.uid() is null then raise exception 'Please sign in'; end if;
+  for r in select pp.pod, pp.player from swf_pod_players pp join swf_players p on p.id = pp.player where p.account = auth.uid() loop
+    perform swf_drop_from_pod(r.pod, r.player);
+  end loop;
+  delete from swf_invites where lower(email) = lower(auth.email());
+  delete from swf_players where account = auth.uid();
+  delete from auth.users where id = auth.uid();
+end $$;
+
+-- ---------- pods ----------
+create or replace function public.swf_create_pod(p_name text, p_theme text, p_player uuid) returns text language plpgsql security definer set search_path = public as $$
+declare c text; n int;
+begin
+  if not swf_mine(p_player) then raise exception 'Not your player'; end if;
+  if coalesce(length(trim(p_name)), 0) = 0 then raise exception 'Give your pod a name'; end if;
+  if p_theme = 'lavender' and not swf_is_admin() then raise exception 'Only the game''s admin can start the Lavender pod'; end if;
+  if p_theme not in ('animals', 'aliens', 'mix', 'lavender') then p_theme := 'animals'; end if;
+  select count(*) into n from swf_pods d join swf_players pl on pl.id = d.host where pl.account = auth.uid() and d.created_at > now() - interval '1 day';
+  if n >= 10 then raise exception 'That''s a lot of pods for one day. Try again tomorrow.'; end if;
+  loop c := swf_code(10); exit when not exists (select 1 from swf_pods where code = c); end loop;
+  insert into swf_pods(code, name, theme, host) values (c, left(trim(p_name), 40), p_theme, p_player);
+  insert into swf_pod_players(pod, player) values (c, p_player);
+  -- the Lavender pod inherits the old Lavender-Snood arcade scores
+  if p_theme = 'lavender' and to_regclass('public.scores') is not null then
+    execute format('insert into public.swf_scores(pod, name, score, created_at) select %L, left(name, 16), score, created_at from public.scores', c);
+  end if;
+  return c;
+end $$;
+
+create or replace function public.swf_get_pod(p_code text, p_player uuid) returns json language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'code', d.code, 'name', d.name, 'theme', d.theme,
+    'host_mine', swf_host_mine(d.code),
+    'players', coalesce((select json_agg(json_build_object('id', p.id, 'nick', p.nick, 'consent', pp.consent, 'mine', p.account = auth.uid(), 'host', p.id = d.host) order by pp.joined_at)
+        from swf_pod_players pp join swf_players p on p.id = pp.player where pp.pod = d.code), '[]'::json),
+    'snoods', coalesce((select json_agg(json_build_object('id', s.id, 'kind', s.kind, 'name', s.name, 'of', s.of_player, 'by', coalesce(m.nick, 'someone who left'), 'toon', s.toon,
+          'can_remove', coalesce(m.account = auth.uid(), false) or coalesce(o.account = auth.uid(), false) or swf_host_mine(d.code)) order by s.created_at)
+        from swf_snoods s left join swf_players m on m.id = s.made_by left join swf_players o on o.id = s.of_player
+        where s.pod = d.code and s.status = 'live'), '[]'::json),
+    'waiting', coalesce((select json_agg(json_build_object('id', s.id, 'name', s.name) order by s.created_at)
+        from swf_snoods s join swf_players m on m.id = s.made_by where s.pod = d.code and s.status = 'pending' and m.account = auth.uid()), '[]'::json),
+    'all', coalesce((select json_agg(x) from (select name, score, level, created_at from swf_scores s where s.pod = d.code order by score desc, created_at limit 10) x), '[]'::json),
+    'week', coalesce((select json_agg(x) from (select name, score, level, created_at from swf_scores s where s.pod = d.code and s.created_at > now() - interval '7 days' order by score desc, created_at limit 10) x), '[]'::json)
+  ) from swf_pods d where d.code = lower(p_code) and swf_in(d.code, p_player);
+$$;
+
+create or replace function public.swf_leave_pod(p_code text, p_player uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_in(p_code, p_player) then raise exception 'Not in that pod'; end if;
+  perform swf_drop_from_pod(p_code, p_player);
+end $$;
+
+create or replace function public.swf_delete_pod(p_code text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_host_mine(p_code) then raise exception 'Only the pod''s host can delete it'; end if;
+  delete from swf_pods where code = p_code;
+end $$;
+
+-- OK (or not) for others in this pod to make snoods of this player. Turning it off removes snoods of them made by others.
+create or replace function public.swf_set_consent(p_code text, p_player uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_in(p_code, p_player) then raise exception 'Not in that pod'; end if;
+  update swf_pod_players set consent = p_on where pod = p_code and player = p_player;
+  if not p_on then
+    delete from swf_snoods s where s.pod = p_code and s.of_player = p_player
+      and not exists (select 1 from swf_players m where m.id = s.made_by and m.account = auth.uid());
+  end if;
+end $$;
+
+-- ---------- invites ----------
+create or replace function public.swf_invite(p_code text, p_player uuid, p_email text) returns text language plpgsql security definer set search_path = public as $$
+declare t text; n int;
+begin
+  if not swf_in(p_code, p_player) then raise exception 'Not in that pod'; end if;
+  p_email := lower(trim(p_email));
+  if p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 200 then raise exception 'That doesn''t look like an email address'; end if;
+  select count(*) into n from swf_invites i join swf_players pl on pl.id = i.invited_by where pl.account = auth.uid() and i.created_at > now() - interval '1 day';
+  if n >= 30 then raise exception 'That''s a lot of invites for one day. Try again tomorrow.'; end if;
+  select token into t from swf_invites where pod = p_code and lower(email) = p_email and status = 'pending';
+  if t is not null then return t; end if;
+  t := swf_code(16);
+  insert into swf_invites(token, pod, email, invited_by) values (t, p_code, p_email, p_player);
+  return t;
+end $$;
+
+-- what an invite link is, for the signed-in person opening it. Only says the pod's name if it's for their email.
+create or replace function public.swf_invite_info(p_token text) returns json language sql stable security definer set search_path = public as $$
+  select case when lower(i.email) = lower(auth.email())
+    then json_build_object('mine', true, 'pod', d.name, 'from', coalesce(f.nick, 'Someone'), 'status', i.status, 'code', case when i.status = 'accepted' then d.code end)
+    else json_build_object('mine', false) end
+  from swf_invites i join swf_pods d on d.code = i.pod left join swf_players f on f.id = i.invited_by
+  where i.token = p_token and auth.uid() is not null;
+$$;
+
+-- accept for some of my players. p_consent[i] is the OK-for-snoods answer for p_players[i].
+create or replace function public.swf_accept_invite(p_token text, p_players uuid[], p_consent boolean[]) returns text language plpgsql security definer set search_path = public as $$
+declare inv record; i int;
+begin
+  select * into inv from swf_invites where token = p_token and status = 'pending' and lower(email) = lower(auth.email());
+  if not found then raise exception 'That invite isn''t for this account, or it''s already been used'; end if;
+  if coalesce(array_length(p_players, 1), 0) = 0 then raise exception 'Pick who''s joining'; end if;
+  for i in 1..array_length(p_players, 1) loop
+    if not swf_mine(p_players[i]) then raise exception 'Not your player'; end if;
+    insert into swf_pod_players(pod, player, consent) values (inv.pod, p_players[i], coalesce(p_consent[i], false))
+      on conflict (pod, player) do update set consent = excluded.consent;
+  end loop;
+  update swf_invites set status = 'accepted' where token = p_token;
+  return inv.pod;
+end $$;
+
+create or replace function public.swf_decline_invite(p_token text) returns void language sql security definer set search_path = public as $$
+  update swf_invites set status = 'declined' where token = p_token and lower(email) = lower(auth.email());
+$$;
+
+-- ---------- snoods ----------
+create or replace function public.swf_add_snood(p_code text, p_player uuid, p_kind text, p_of uuid, p_name text, p_toon jsonb)
+returns json language plpgsql security definer set search_path = public as $$
+declare nm text; st text := 'live'; i bigint; who record;
+begin
+  if not swf_in(p_code, p_player) then raise exception 'Not in that pod'; end if;
+  if p_kind not in ('person', 'animal', 'alien') then raise exception 'Bad kind'; end if;
+  if length(p_toon::text) > 2000 then raise exception 'Snood too big'; end if;
+  if (select count(*) from swf_snoods where pod = p_code) >= 80 then raise exception 'This pod is full of snoods'; end if;
+  if p_kind = 'person' then
+    select p.id, p.nick, p.account, pp.consent into who from swf_pod_players pp join swf_players p on p.id = pp.player where pp.pod = p_code and pp.player = p_of;
+    if not found then raise exception 'Snoods of people have to be of someone in the pod'; end if;
+    nm := who.nick;
+    if who.account <> auth.uid() then
+      if not who.consent then raise exception '% hasn''t said OK to snoods of them yet', who.nick; end if;
+      st := 'pending';
+    end if;
+  else
+    p_of := null;
+    nm := coalesce(nullif(left(trim(p_name), 16), ''), 'Buddy');
+  end if;
+  insert into swf_snoods(pod, kind, of_player, made_by, name, toon, status)
+  values (p_code, p_kind, p_of, p_player, nm, p_toon || jsonb_build_object('kind', case when p_kind = 'person' then '' else p_kind end), st)
+  returning id into i;
+  if st = 'live' and p_kind = 'person' then perform swf_keep_newest(p_code, p_of, i); end if;
+  return json_build_object('id', i, 'status', st, 'name', nm);
+end $$;
+
+-- the person a snood is of (their account) says yes or no
+create or replace function public.swf_review_snood(p_id bigint, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare s record;
+begin
+  select sn.* into s from swf_snoods sn join swf_players o on o.id = sn.of_player where sn.id = p_id and sn.status = 'pending' and o.account = auth.uid();
+  if not found then raise exception 'Nothing to approve'; end if;
+  if p_ok then
+    update swf_snoods set status = 'live' where id = p_id;
+    perform swf_keep_newest(s.pod, s.of_player, p_id);
+  else
+    delete from swf_snoods where id = p_id;
+  end if;
+end $$;
+
+-- whoever made it, whoever it's of, or the pod's host can remove a snood
+create or replace function public.swf_remove_snood(p_id bigint) returns void language plpgsql security definer set search_path = public as $$
+declare s record;
+begin
+  select sn.pod, m.account as maker, o.account as subject into s
+    from swf_snoods sn left join swf_players m on m.id = sn.made_by left join swf_players o on o.id = sn.of_player where sn.id = p_id;
+  if not found then return; end if;
+  if not (coalesce(s.maker = auth.uid(), false) or coalesce(s.subject = auth.uid(), false) or swf_host_mine(s.pod)) then
+    raise exception 'You can''t remove that one';
+  end if;
+  delete from swf_snoods where id = p_id;
+end $$;
+
+-- ---------- scores ----------
+create or replace function public.swf_add_score(p_code text, p_player uuid, p_score int, p_level int) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_in(p_code, p_player) then raise exception 'Not in that pod'; end if;
   if p_score < 1 or p_score > 5000000 then raise exception 'Bad score'; end if;
-  if (select count(*) from pod_scores where dev = pod_hash(p_key) and created_at > now() - interval '1 hour') >= 40 then raise exception 'Slow down!'; end if;
-  insert into pod_scores(pod, name, score, level, dev)
-  values (p_code, left(coalesce(nullif(trim(p_name), ''), 'Mystery guest'), 16), p_score, p_level, pod_hash(p_key));
+  if (select count(*) from swf_scores where player = p_player and created_at > now() - interval '1 hour') >= 40 then raise exception 'Slow down!'; end if;
+  insert into swf_scores(pod, player, name, score, level) select p_code, p_player, nick, p_score, p_level from swf_players where id = p_player;
 end $$;
 
-revoke all on function public.pod_code() from public, anon, authenticated;
-revoke all on function public.pod_hash(text) from public, anon, authenticated;
-revoke all on function public.pod_pass_hash(text,text) from public, anon, authenticated;
-revoke all on function public.pod_in(text,text) from public, anon, authenticated;
-revoke all on function public.pod_is_owner(text,text) from public, anon, authenticated;
+-- ---------- who can call what ----------
 do $$ declare f text; begin
-  foreach f in array array['create_pod(text,text,text,text)','join_pod(text,text,text)','get_pod(text,text)','leave_pod(text,text)',
-    'set_pod_pass(text,text,text,boolean)','delete_pod(text,text)','add_member(text,text,jsonb,text)','remove_member(text,bigint,text)','add_score(text,text,int,int,text)'] loop
-    execute 'revoke all on function public.' || f || ' from public';
-    execute 'grant execute on function public.' || f || ' to anon, authenticated';
+  foreach f in array array['swf_code(int)', 'swf_mine(uuid)', 'swf_in(text,uuid)', 'swf_host_mine(text)', 'swf_is_admin()',
+                           'swf_keep_newest(text,uuid,bigint)', 'swf_drop_from_pod(text,uuid)'] loop
+    execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
+  end loop;
+  foreach f in array array['swf_me()', 'swf_add_player(text,boolean)', 'swf_rename_player(uuid,text)', 'swf_remove_player(uuid)', 'swf_delete_me()',
+                           'swf_create_pod(text,text,uuid)', 'swf_get_pod(text,uuid)', 'swf_leave_pod(text,uuid)', 'swf_delete_pod(text)',
+                           'swf_set_consent(text,uuid,boolean)', 'swf_invite(text,uuid,text)', 'swf_invite_info(text)',
+                           'swf_accept_invite(text,uuid[],boolean[])', 'swf_decline_invite(text)', 'swf_add_snood(text,uuid,text,uuid,text,jsonb)',
+                           'swf_review_snood(bigint,boolean)', 'swf_remove_snood(bigint)', 'swf_add_score(text,uuid,int,int)'] loop
+    execute 'revoke all on function public.' || f || ' from public, anon';
+    execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
 
--- The Lavender Boys pod: the whole crew (and Gilles) is built in. Nobody "owns" it, so its password is set here.
-insert into public.pods(code, name, preset)
-select public.pod_code(), 'Lavender Boys', 'lavender'
-where not exists (select 1 from public.pods where preset = 'lavender');
-update public.pods set pass_hash = public.pod_pass_hash(code, 'LAVENDER-PASSWORD-HERE') where preset = 'lavender';
+-- The game's admin (you). Change this before running.
+insert into public.swf_admins(email) values (lower('YOUR-EMAIL-HERE')) on conflict do nothing;
 
--- Bring the old Lavender-Snood arcade scores into it (only the first time).
-insert into public.pod_scores(pod, name, score, created_at)
-select p.code, s.name, s.score, s.created_at from public.scores s, public.pods p
-where p.preset = 'lavender' and not exists (select 1 from public.pod_scores x where x.pod = p.code);
-
--- This shows the Lavender Boys invite link. Send it to the crew, and tell them the password separately.
-select 'https://wills-htp.github.io/snoods-with-friends/#pod=' || code as lavender_invite_link
-from public.pods where preset = 'lavender';
+-- Older drafts of this file made tables named pods, pod_members, pod_devices, pod_scores and pod_fails.
+-- The game doesn't use them any more. If they exist and you want them gone, run this line on its own:
+-- drop table if exists public.pod_fails, public.pod_scores, public.pod_members, public.pod_devices, public.pods cascade;

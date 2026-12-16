@@ -20,7 +20,7 @@ function frClean(f){
 }
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
-function frOpen(){if(!POD)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
+function frOpen(){if(!POD||!PLAYER)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
 function frClose(){$('ed').hidden=true;frForget()}
 // drop the photo from memory as soon as it isn't needed: it is never saved or sent anywhere
 function frForget(){ED.px=null;ED.img=null;ED.pts=[];const c=$('ed-pic');c.width=c.height=0}
@@ -171,9 +171,17 @@ function frFill(r){
   ED.extra={earc:r.earc,earIn:r.earIn,snoutc:r.snoutc,antc:r.antc,pattern:r.pattern};
   frKindUI();
 }
-function frKindUI(){const k=$('ed-kind').value;$('ed-creature').hidden=!k;$('ed-quickp').hidden=!!k;$('ed-quickc').hidden=!k;
+// people snoods are always of a player in the pod: never a typed name
+function frWho(){const sel=$('ed-who'),was=sel.value||(PLAYER&&PLAYER.id);sel.textContent='';
+  (POD&&POD.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;
+    o.textContent=p.nick+(p.id===PLAYER.id?' (me)':p.mine?'':p.consent?' (they approve it)':' (hasn’t said OK)');o.disabled=!p.mine&&!p.consent;sel.appendChild(o)});
+  sel.value=was;if(sel.selectedIndex<0||sel.options[sel.selectedIndex].disabled)sel.value=PLAYER?PLAYER.id:'';frWhoNote()}
+function frWhoNote(){const p=(POD&&POD.players||[]).find(x=>x.id===$('ed-who').value);
+  $('ed-whonote').textContent=p&&!p.mine?'It goes to '+p.nick+' to approve before it’s in the game.':'People not in the pod can’t be made into snoods.'}
+$('ed-who').addEventListener('input',frWhoNote);
+function frKindUI(){const k=$('ed-kind').value;$('ed-namerow').hidden=!k;$('ed-whorow').hidden=!!k;if(!k)frWho();$('ed-creature').hidden=!k;$('ed-quickp').hidden=!!k;$('ed-quickc').hidden=!k;
   document.querySelectorAll('#ed-tune .ed-p').forEach(el=>el.hidden=!!k);$('ed-hatcrow').hidden=!$('ed-hat').value;
-  $('ed-name').placeholder=k?'Give it a name':'First name or nickname'}
+}
 function frRead(){
   const k=$('ed-kind').value,face=$('ed-face').value,base={name:$('ed-name').value.trim()||(k?'Buddy':'Friend'),kind:k,face,accent:$('ed-accent').value,shape:$('ed-shape').value,
     glasses:$('ed-glasses').value,hat:$('ed-hat').value,hatc:$('ed-hatc').value,mouth:$('ed-mouth').value,eyes:$('ed-eyes').value};
@@ -213,10 +221,13 @@ document.querySelectorAll('.ed-quick button').forEach(b=>b.addEventListener('cli
   if(q==='hat'&&$('ed-hat').value&&$('ed-hatc').value==='#1d1d22'&&ED.rec&&ED.rec.hatc)$('ed-hatc').value=ED.rec.hatc;
   $('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
 $('ed-save').addEventListener('click',async()=>{
-  if(!POD)return;const f=frRead(),b=$('ed-save');b.disabled=true;b.textContent='Saving\u2026';
-  try{await rpc('add_member',{p_code:POD.code,p_name:f.name,p_toon:f,p_key:KEY});track('snood','');POD.justJoined=false;await reloadPod();
-    frStep('photo');$('ed-msg').textContent=f.name+' is in '+POD.name+'! Make another, or close and play.'}
-  catch(e){$('ed-msg').textContent='Couldn\u2019t save: '+e.message}
+  if(!POD||!PLAYER)return;const f=frRead(),k=f.kind,b=$('ed-save');
+  if(!k&&!$('ed-who').value){$('ed-msg').textContent='Pick who it is.';return}
+  b.disabled=true;b.textContent='Saving…';
+  try{const r=await rpc('swf_add_snood',{p_code:POD.code,p_player:PLAYER.id,p_kind:k||'person',p_of:k?null:$('ed-who').value,p_name:f.name,p_toon:f});track('snood','');
+    await reloadPod();frStep('photo');
+    $('ed-msg').textContent=r.status==='pending'?'Sent to '+r.name+' to approve. It goes in the game once they say OK.':r.name+' is in '+POD.name+'! Make another, or close and play.'}
+  catch(e){$('ed-msg').textContent='Couldn’t save: '+e.message}
   b.disabled=false;b.textContent='Add to pod'});
 $('ed-back').addEventListener('click',()=>frStep('photo'));
 $('ed-close').addEventListener('click',frClose);

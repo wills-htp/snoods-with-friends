@@ -3,27 +3,25 @@ Turn your people into snoods. A bubble shooter where the pieces are cartoons of 
 
 Play it at **https://wills-htp.github.io/snoods-with-friends/** (GitHub Pages), or open `index.html` in a browser: drag to aim, let go to launch, and match 3 or more of the same face to pop them.
 
-## Pods
+## Pods, players and consent
 
-A **pod** is a group: a family, a friend crew, the office. Each pod has its own snoods and its own score board (all time and this week).
+- **Accounts are for grown-ups:** sign in with your email and a one-time code (no passwords). Kids are players on a grown-up's account with just a nickname: no kid emails.
+- **Pods are private and invite-only.** Start one, then invite people by their grown-up's email. If they already play, the invite waits in their account; if not, you send them the invite link, which only works for that email. The grown-up picks which of their players join.
+- **Snoods of people need their OK.** A person snood has to be of a player in the pod, picked from the list (not a typed name). That player must have said OK to snoods of them, and each snood waits for their account to approve it. Snoods of yourself, or of your own kids, go straight in. Animal and alien snoods go straight in (their designer has no human parts).
+- Every snood shows who made it. Whoever it's of can hide it, or turn off their OK, which removes every snood of them someone else made. The host can remove anything or delete the pod.
+- **Stand-ins:** every pod starts full of animals, aliens or a mix. Each snood replaces one.
+- **Make a snood** from a photo (the photo never leaves the phone) or from scratch: a person, an animal or an alien.
+- **Lavender Boys:** the admin (set in `pods.sql`) can start a pod with the theme "The Lavender crew": the original crew, Gilles and the roof messages, plus the old Lavender-Snood high scores.
+- Scores are saved automatically under the player who's playing, all time and this week.
 
-- **Start a pod:** tap *Start a pod*, give it a name and a password. You get a link like `.../#pod=k7f3xq9mab`.
-- **Private by default:** every pod is private. Joining takes the invite link **and** the pod password, once per phone. Without both, you can't see the pod's name, snoods or scores. 10 wrong passwords in an hour locks the pod for an hour.
-- **Invite:** tap *Invite people* and send the link; tell them the password yourself (in person or in a separate message).
-- **Make a snood:** from a photo (tap both eyes and the chin and the game builds a cartoon), or design one from scratch: a person, an animal or an alien. **The photo never leaves the phone** and is dropped from memory as soon as the cartoon is made. Only the cartoon recipe and a first name or nickname are saved.
-- **Whoever starts the pod** can remove any snood, change the password (and optionally make everyone else type the new one), or delete the pod with all its snoods and scores.
-- **More than one pod:** the phone remembers its pods; switch from the pod button at the top of the menu.
-- **Stand-ins:** every pod starts full of animal or alien stand-ins (picked when the pod starts: animals, aliens or a mix). Each snood the pod adds replaces one.
-- **Lavender Boys** is a pod with the whole original crew built in, plus Gilles and the crew's roof messages. Other pods get the Zapper instead of Gilles.
+The privacy statement is `privacy.html`, linked from the menu, sign-in and the snood maker.
 
-The privacy statement is `privacy.html`, linked from the menu, the snood maker and the password screen.
+### Setting up Supabase (once)
 
-### Setting up the database (once)
-
-Pods live in Supabase (the same project as the old Lavender-Snood scores, keys in `src/config.js`).
-Open Supabase > SQL Editor > New query, paste `pods.sql`, change `LAVENDER-PASSWORD-HERE` to the Lavender Boys password, and Run. It creates the pod tables, makes the Lavender Boys pod,
-copies the old Lavender-Snood high scores into it, and shows the Lavender Boys invite link at the end.
-The tables can't be read directly: everything goes through functions that check the phone has joined the pod. To change the Lavender Boys password later, run the file again with the new one.
+1. **Database:** SQL Editor > New query, paste `pods.sql`, change `YOUR-EMAIL-HERE` to your email, Run.
+2. **Sign-in links:** Authentication > URL Configuration. Site URL: `https://wills-htp.github.io/snoods-with-friends/`, and add the same under Redirect URLs.
+3. **Sign-in codes:** Authentication > Emails > "Magic Link" template: add a line like `<p>Or type this code: {{ .Token }}</p>` so people can type the code instead of tapping the link.
+4. **Email sending:** Supabase's built-in email is for testing (a few emails an hour, and it may only deliver to your own team's addresses). For family and friends, set up custom SMTP (Authentication > Emails > SMTP settings) with a service like Resend and a domain you own.
 
 ## Files
 
@@ -33,8 +31,8 @@ The tables can't be read directly: everything goes through functions that check 
 | `src/toons.js` | The cartoons: the Lavender crew (`LAVENDER`), the sample snoods (`SAMPLES`) and the drawing code. |
 | `src/game.tpl.html` | Game logic, layout and styling. |
 | `src/friends.js` | The "Make a snood" screen: makes a cartoon from a photo by measuring it (no AI). |
-| `src/pod.js` | Pods: invite links, switching pods, the pod's cast and score board. |
-| `pods.sql` | The database setup for pods (paste into Supabase once). |
+| `src/pod.js` | Sign-in, players, pods, invites, approvals, the pod's cast and score board. |
+| `pods.sql` | The database setup: players, pods, invites, snoods, scores (paste into Supabase once). |
 | `privacy.html` | The privacy statement. |
 | `src/music.js` | The soundtrack: original mellow minimal techno, synthesized live in the browser. |
 | `build.py` | Rebuilds `index.html` from the `src` files. |

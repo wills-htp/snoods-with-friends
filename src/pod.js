@@ -1,159 +1,247 @@
-// Pods: a group's own cast of snoods and its own score board. Every pod is private:
-// getting in takes the invite link (#pod=CODE) plus the pod password, once per phone. No accounts.
-let POD=null,LOCKED=null;
-// this phone's secret key for its pods: never logged, the database only keeps a hash of it
-const KEY=(()=>{const mk=()=>[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');
-  try{let k=localStorage.getItem('swf-key');if(!k||k.length<40){k=mk();localStorage.setItem('swf-key',k)}return k}catch(e){return mk()}})();
-const PODS_KEY='swf-pods',CUR_KEY='swf-cur',podCache=c=>'swf-pod-'+c;
+// Accounts, players and pods.
+// Grown-ups sign in with an emailed one-time code. Kids are nickname-only players on a grown-up's account.
+// Pods are private: you get in by an invite to your grown-up's email. Snoods of people need that person's OK.
+const AUTH_KEY='swf-auth',PLAYER_KEY='swf-player',PODK=p=>'swf-pod-'+p,PEND_KEY='swf-pending';
+let AUTH=lsGet(AUTH_KEY,null),ME=null,PLAYER=null,POD=null;
 const LAV_ROOF=ROOF_MSGS.slice();
+const BASE=location.origin+location.pathname;
+
+// ---------- talking to Supabase ----------
+async function authCall(path,body,bearer){
+  const r=await fetch(SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:{...sbH,'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(j&&(j.msg||j.error_description||j.message)||('Error '+r.status));
+  return j;
+}
+function setAuth(j){AUTH={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(Number(j.expires_in)||3600)*1000};lsSet(AUTH_KEY,AUTH)}
+async function freshAuth(){
+  if(!AUTH||AUTH.exp-Date.now()>60000)return;
+  try{setAuth(await authCall('token?grant_type=refresh_token',{refresh_token:AUTH.rt}))}catch(e){signedOut();throw new Error('Please sign in again')}
+}
 async function rpc(fn,args){
   if(!SUPA)throw new Error('Pods need the online database (see config.js)');
-  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...sbH,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!AUTH)throw new Error('Please sign in');
+  await freshAuth();
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...sbH,Authorization:'Bearer '+AUTH.at,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(r.status===401){signedOut();throw new Error('Please sign in again')}
   if(!r.ok){const m=j&&j.message||('Error '+r.status);throw new Error(/function .* does not exist|Could not find the function/i.test(m)?'Pods aren’t set up in the database yet (run pods.sql)':m)}
   return j;
 }
-const codeOf=s=>{const m=String(s||'').match(/pod=([a-z0-9]{6,16})/i)||String(s||'').trim().match(/^([a-z0-9]{6,16})$/i);return m?m[1].toLowerCase():null};
-const podLink=()=>location.origin+location.pathname+'#pod='+POD.code;
-function myPods(){return lsGet(PODS_KEY,[]).filter(p=>p&&typeof p.code==='string'&&typeof p.name==='string')}
-function remember(p){const a=myPods().filter(x=>x.code!==p.code);a.unshift({code:p.code,name:String(p.name).slice(0,40)});lsSet(PODS_KEY,a.slice(0,20));lsSet(CUR_KEY,p.code)}
-function forget(code){lsSet(PODS_KEY,myPods().filter(x=>x.code!==code));try{localStorage.removeItem(podCache(code))}catch(e){}if(lsGet(CUR_KEY,null)===code)lsSet(CUR_KEY,null)}
+function signedOut(){AUTH=null;ME=null;PLAYER=null;POD=null;try{localStorage.removeItem(AUTH_KEY)}catch(e){}applyPod()}
 
+// ---------- links: #pod=CODE opens a pod, #invite=TOKEN is an invite, #access_token=... is a sign-in link ----------
+const codeOf=s=>{const m=String(s||'').match(/pod=([a-z0-9]{6,16})/i);return m?m[1].toLowerCase():null};
+const invOf=s=>{const m=String(s||'').match(/invite=([a-z0-9]{10,24})/i);return m?m[1].toLowerCase():null};
+function setHash(h){history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}
+
+// ---------- the cast ----------
 function setCast(list,lavender){
   TOONS.length=0;TOONS.push(...list);COLORS.length=0;COLORS.push(...list.map(t=>t.color));NAMES.length=0;NAMES.push(...list.map(t=>t.name));
   LAV.on=!!lavender;SPECIAL.G=LAV.on?'Gilles':'Zapper';SPECIAL_TIP.G=LAV.on?'Line of flight: tears a jagged path up through 5 to 10 guys':'Zaps a jagged path up through 5 to 10 pieces, any color';
   ROOF_MSGS.length=0;ROOF_MSGS.push(...(LAV.on?LAV_ROOF:['Pop pop pop','Hi Mom','Bank it!','Snoods with Friends','Aim higher'].concat(POD?['Go '+POD.name]:[])));
   for(const k in sprites)delete sprites[k];cast();
 }
+function podToons(){return (POD&&Array.isArray(POD.snoods)?POD.snoods:[]).map(s=>{const t=frClean({...(s.toon||{}),kind:s.kind==='person'?'':s.kind,name:s.name});t.sid=s.id;return t})}
 function applyPod(){
   if(!POD){setCast(THEMES.mix.list.slice(),false);LB.all=sortTrim(lsGet(LSK,[]));LB.week=[];podUI();renderLB();return}
-  const members=(Array.isArray(POD.members)?POD.members:[]).map(m=>{const t=frClean({...(m.toon||{}),name:m.name});t.mid=m.id;t.mine=!!m.mine;return t});
-  const real=(POD.preset==='lavender'?LAVENDER.slice():[]).concat(members);
-  const stand=(THEMES[POD.theme]||THEMES.animals).list;
-  setCast(real.concat(stand.slice(0,Math.max(0,8-real.length))),POD.preset==='lavender');
+  const own=podToons(),lav=POD.theme==='lavender',real=lav?LAVENDER.concat(own):own,stand=lav?[]:(THEMES[POD.theme]||THEMES.animals).list;
+  setCast(real.concat(stand.slice(0,Math.max(0,8-real.length))),lav);
   const rows=a=>sortTrim((Array.isArray(a)?a:[]).map(x=>({name:String(x.name||''),score:Number(x.score)||0,at:Date.parse(x.created_at)||0})));
   LB.all=rows(POD.all);LB.week=rows(POD.week);podUI();renderLB();
 }
+function inboxCount(){return ME?(ME.invites||[]).length+(ME.approvals||[]).length:0}
+function chips(){
+  $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';$('podChip').hidden=!PLAYER;
+  const a=$('acctChip');a.textContent=PLAYER?PLAYER.nick+' ▾':AUTH?'Players ▾':'Sign in';
+  const n=inboxCount();if(n){const b=document.createElement('span');b.className='badge';b.textContent=n;a.appendChild(b)}
+}
 function podUI(){
-  const real=TOONS.filter(t=>!t.filler).length;
-  $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';
-  $('startPod').hidden=!!POD;$('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
+  chips();
+  const real=TOONS.filter(t=>!t.filler).length,mine=POD&&PLAYER&&(POD.snoods||[]).some(s=>s.kind==='person'&&s.of===PLAYER.id);
+  $('startPod').hidden=!!POD;$('startPod').textContent=AUTH?'Start a pod':'Sign in';
+  $('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
   $('go').classList.toggle('ghost',!POD);
   $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Stand-ins';
-  $('castNote').textContent=POD?(real<8?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
+  $('castNote').textContent=POD?(real<8&&POD.theme!=='lavender'?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
   if(state==='menu'){
     $('ovT').textContent=POD?POD.name:'Snoods with Friends';
-    $('ovP').textContent=!POD?'Turn your people into snoods. Start a pod, send the link to your family or friends, and fight for the high score.'
-      :POD.justJoined?'You’re in! Make your snood so everyone can pop you.'
-      :!real?'No snoods yet. Make one from a photo, then invite your people.'
-      :'Drag to aim, let go to launch. Match 3 or more of the same face to pop them.';
+    $('ovP').textContent=!POD?(AUTH?'Start a pod, or open an invite someone sent you.':'Turn your people into snoods. Start a pod, invite your family or friends, and fight for the high score.')
+      :!mine?'Playing as '+PLAYER.nick+'. Make your snood so everyone can pop you!'
+      :'Playing as '+PLAYER.nick+'. Drag to aim, let go to launch.';
     $('go').textContent=POD?'Play':'Just play';
   }
   if(!$('pp').hidden)ppRender();
+  if(!$('acct').hidden)acRender();
 }
-async function openPod(code,opts={}){
-  try{
-    const p=await rpc('get_pod',{p_code:code,p_key:KEY});
-    if(!p){forget(code);if(opts.fromLink)toast('That pod link doesn’t work. Ask for a new one?');if(POD&&POD.code===code)noPod();else applyPod();return false}
-    if(p.locked){
-      // not joined on this phone (or the owner locked everyone out): ask for the password
-      try{localStorage.removeItem(podCache(code))}catch(e){}
-      if(POD&&POD.code===code)noPod();
-      lockOpen(code,myPods().some(x=>x.code===code));return false}
-    const isNew=!myPods().some(x=>x.code===p.code);
-    if(opts.keepJoined&&POD&&POD.code===p.code)p.justJoined=POD.justJoined;else p.justJoined=!!(opts.joined&&!p.owner);
-    const switched=!POD||POD.code!==p.code;
-    POD=p;remember(p);
-    if(switched&&state!=='play'){state='menu';grid=null;$('hsForm').hidden=true;LB.pending=0;$('ov').hidden=false;document.body.classList.remove('playing')}
-    lsSet(podCache(p.code),{...p,justJoined:false});
-    if(location.hash!=='#pod='+p.code)history.replaceState(null,'','#pod='+p.code);
-    if(isNew&&opts.joined)track('join','');
-    applyPod();return true;
-  }catch(e){
-    const c=lsGet(podCache(code),null);
-    if(c&&(!POD||POD.code!==code)){POD=c;applyPod()}
-    toast(c?'Offline: showing saved pod. '+e.message:e.message);return false;
-  }
-}
-const reloadPod=()=>POD?openPod(POD.code,{keepJoined:true}):Promise.resolve();
-function noPod(){POD=null;if(state!=='play'){state='menu';grid=null;$('hsForm').hidden=true}lsSet(CUR_KEY,null);history.replaceState(null,'',location.pathname+location.search);applyPod()}
 
-// the password screen for a pod this phone hasn't joined yet
-function lockOpen(code,wasIn){LOCKED=code;$('lock').hidden=false;$('lock-pass').value='';
-  $('lock-msg').textContent=wasIn?'This pod’s password changed. Ask the person who started it for the new one.':'';
-  setTimeout(()=>{try{$('lock-pass').focus()}catch(e){}},50)}
-$('lock-form').addEventListener('submit',async e=>{e.preventDefault();const pass=$('lock-pass').value;if(!pass.trim()||!LOCKED)return;
-  const b=$('lock-form').querySelector('button');b.disabled=true;$('lock-msg').textContent='';
-  try{const ok=await rpc('join_pod',{p_code:LOCKED,p_pass:pass,p_key:KEY});
-    if(!ok){$('lock-msg').textContent='That’s not the password. Check with whoever invited you.';$('lock-pass').select()}
-    else{const c=LOCKED;LOCKED=null;$('lock').hidden=true;await openPod(c,{joined:true})}}
-  catch(err){$('lock-msg').textContent=err.message}
-  b.disabled=false});
-$('lock-cancel').addEventListener('click',()=>{forget(LOCKED);LOCKED=null;$('lock').hidden=true;if(!POD)noPod()});
+// ---------- signing in ----------
+function siOpen(){$('signin').hidden=false;$('si-msg').textContent='';$('si-1').hidden=false;$('si-2').hidden=true;setTimeout(()=>{try{$('si-email').focus()}catch(e){}},50)}
+$('si-1').addEventListener('submit',async e=>{e.preventDefault();const email=$('si-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('si-msg').textContent='That doesn’t look like an email address.';return}
+  const b=$('si-1').querySelector('button');b.disabled=true;$('si-msg').textContent='';
+  try{await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});$('si-to').textContent=email;$('si-1').hidden=true;$('si-2').hidden=false;setTimeout(()=>$('si-code').focus(),50)}
+  catch(err){$('si-msg').textContent=err.message}b.disabled=false});
+$('si-2').addEventListener('submit',async e=>{e.preventDefault();const code=$('si-code').value.replace(/\s/g,'');if(!code)return;
+  const b=$('si-2').querySelector('button[type=submit]');b.disabled=true;$('si-msg').textContent='';
+  try{setAuth(await authCall('verify',{type:'email',email:$('si-email').value.trim(),token:code}));$('signin').hidden=true;$('si-code').value='';track('signin','');await afterSignIn()}
+  catch(err){$('si-msg').textContent=/expired|invalid/i.test(err.message)?'That code didn’t work. Check it, or get a new one.':err.message}b.disabled=false});
+$('si-back').addEventListener('click',()=>{$('si-1').hidden=false;$('si-2').hidden=true});
+$('si-close').addEventListener('click',()=>$('signin').hidden=true);
+
+async function loadMe(){
+  ME=await rpc('swf_me');if(!ME){signedOut();return}
+  const ps=ME.players||[];PLAYER=ps.find(p=>p.id===lsGet(PLAYER_KEY,null))||ps[0]||null;
+  chips();if(!$('acct').hidden)acRender();if(!$('pp').hidden)ppRender();
+}
+async function afterSignIn(){
+  await loadMe();
+  if(!PLAYER){acOpen();return}
+  const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
+  if(pend&&pend.invite){await openInvite(pend.invite);return}
+  const code=(pend&&pend.pod)||codeOf(location.hash)||lsGet(PODK(PLAYER.id),null)||(PLAYER.pods[0]&&PLAYER.pods[0].code);
+  if(code)await openPod(code);else applyPod();
+  if(inboxCount())acOpen();
+}
+
+// ---------- players & inbox ----------
+function acOpen(){$('acct').hidden=false;$('ac-msg').textContent='';acRender()}
+function twoTap(b,label,fn){b.addEventListener('click',async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.dataset.was=b.textContent;b.textContent=label;return}
+  b.disabled=true;try{await fn()}finally{b.disabled=false;b.dataset.sure='';if(b.dataset.was)b.textContent=b.dataset.was}})}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function btn(txt,cls,fn){const b=el('button',cls,txt);b.type='button';if(fn)b.addEventListener('click',fn);return b}
+function toonCanvas(t,sz=64){const c=el('canvas');c.width=c.height=sz;c.style.width=c.style.height=Math.round(sz*.75)+'px';drawToon(c.getContext('2d'),sz/2,sz/2+2,sz*.78,t);return c}
+function acRender(){
+  const first=!!ME&&!(ME.players||[]).length;$('ac-first').hidden=!first;$('ac-main').hidden=first||!ME;$('ac-h').textContent=first?'Welcome':'Players';
+  if(!ME||first)return;
+  $('ac-email').textContent='Signed in as '+ME.email+'.';
+  // inbox: invites, then snoods waiting for my OK
+  const ib=$('ac-inbox');ib.textContent='';
+  if((ME.invites||[]).length)ib.appendChild(el('h4',null,'Invites'));
+  (ME.invites||[]).forEach(inv=>ib.appendChild(inviteCard(inv)));
+  if((ME.approvals||[]).length)ib.appendChild(el('h4',null,'Snoods waiting for your OK'));
+  (ME.approvals||[]).forEach(a=>{const c=el('div','card');c.appendChild(toonCanvas(frClean({...(a.toon||{}),kind:'',name:a.of}),96));
+    c.appendChild(el('p',null,a.by+' made a snood of '+a.of+' for “'+a.pod+'”. Is it OK to put it in the game?'));
+    const bs=el('div','ed-btns');
+    bs.append(btn('No thanks','ghost',async()=>{try{await rpc('swf_review_snood',{p_id:a.id,p_ok:false});toast('Okay, it’s gone.');await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
+      btn('Looks good','',async()=>{try{await rpc('swf_review_snood',{p_id:a.id,p_ok:true});toast(a.of+'’s snood is in!');await loadMe();await reloadPod()}catch(e){$('ac-msg').textContent=e.message}}));
+    c.appendChild(bs);ib.appendChild(c)});
+  // players
+  const box=$('ac-players');box.textContent='';
+  (ME.players||[]).forEach(p=>{const row=el('div','ed-row'),w=el('span','who',p.nick+(p.kid?'':' (you)'));
+    w.appendChild(el('small',null,p.pods.length?'In '+p.pods.map(x=>x.name).join(', '):'Not in any pods yet'));row.appendChild(w);
+    if(PLAYER&&p.id===PLAYER.id)row.appendChild(el('span','tag','playing'));
+    else row.appendChild(btn('Play','',()=>{choosePlayer(p.id);$('acct').hidden=true}));
+    if(p.kid){const x=btn('Remove','ghost');twoTap(x,'Sure?',async()=>{try{await rpc('swf_remove_player',{p_id:p.id});const was=PLAYER&&PLAYER.id===p.id;await loadMe();if(was&&ME.players[0])choosePlayer(ME.players[0].id,true);acRender()}catch(e){$('ac-msg').textContent=e.message}});row.appendChild(x)}
+    box.appendChild(row)});
+}
+function inviteCard(inv){
+  const c=el('div','card');c.appendChild(el('p',null,inv.from+' invited you to the pod “'+inv.pod+'”. Who’s joining?'));
+  const rows=(ME.players||[]).map(p=>{const j=el('input');j.type='checkbox';j.checked=!p.kid;const k=el('input');k.type='checkbox';
+    const l1=el('label');l1.append(j,document.createTextNode(p.nick+' joins'));
+    const l2=el('label');l2.style.marginLeft='26px';l2.style.fontSize='13px';l2.append(k,document.createTextNode('OK for people in this pod to make snoods of '+(p.kid?p.nick:'me')+'. You’ll approve each one.'));
+    c.append(l1,l2);return {p,j,k}});
+  const bs=el('div','ed-btns');
+  bs.append(btn('No thanks','ghost',async()=>{try{await rpc('swf_decline_invite',{p_token:inv.token});await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
+    btn('Join','',async()=>{const pick=rows.filter(r=>r.j.checked);if(!pick.length){$('ac-msg').textContent='Tick who’s joining.';return}
+      try{const code=await rpc('swf_accept_invite',{p_token:inv.token,p_players:pick.map(r=>r.p.id),p_consent:pick.map(r=>r.k.checked)});track('join','');
+        await loadMe();if(!pick.some(r=>r.p.id===PLAYER.id)){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
+        toast('You’re in! Make your snood, or an animal or alien.')}catch(e){$('ac-msg').textContent=e.message}}));
+  c.appendChild(bs);return c;
+}
+function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
+  const code=lsGet(PODK(id),null)||(p.pods[0]&&p.pods[0].code);if(code)openPod(code);else{POD=null;setHash('');applyPod()}if(!quiet)toast('Now playing as '+p.nick)}
+$('ac-firstf').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-firstnick').value.trim();if(!n)return;
+  try{await rpc('swf_add_player',{p_nick:n,p_kid:false});await afterSignIn();acOpen()}catch(err){$('ac-msg').textContent=err.message}});
+$('ac-kid').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-kidnick').value.trim();if(!n)return;
+  try{await rpc('swf_add_player',{p_nick:n,p_kid:true});$('ac-kidnick').value='';await loadMe();toast(n+' added. Invites to your email can include them.')}catch(err){$('ac-msg').textContent=err.message}});
+$('ac-out').addEventListener('click',async()=>{try{if(AUTH)await authCall('logout',{},AUTH.at)}catch(e){}$('acct').hidden=true;signedOut();setHash('');toast('Signed out.')});
+twoTap($('ac-delete'),'Tap again: delete everything',async()=>{try{await rpc('swf_delete_me');$('acct').hidden=true;signedOut();setHash('');toast('Your account and everything about your players is deleted.')}catch(e){$('ac-msg').textContent=e.message}});
+$('ac-close').addEventListener('click',()=>$('acct').hidden=true);
+$('acctChip').addEventListener('click',()=>{if(!AUTH)siOpen();else acOpen()});
+
+// ---------- pods ----------
+async function openPod(code){
+  if(!PLAYER)return false;
+  try{
+    const p=await rpc('swf_get_pod',{p_code:code,p_player:PLAYER.id});
+    if(!p){if(POD&&POD.code===code)POD=null;setHash('');applyPod();toast(PLAYER.nick+' isn’t in that pod. Ask for an invite!');return false}
+    const switched=!POD||POD.code!==p.code;POD=p;lsSet(PODK(PLAYER.id),p.code);
+    if(switched&&state!=='play'){state='menu';grid=null;$('hsForm').hidden=true;LB.pending=0;$('ov').hidden=false;document.body.classList.remove('playing')}
+    if(codeOf(location.hash)!==p.code)setHash('pod='+p.code);
+    applyPod();return true;
+  }catch(e){toast(e.message);return false}
+}
+const reloadPod=()=>POD&&PLAYER?openPod(POD.code):Promise.resolve();
+async function openInvite(tok){
+  if(!AUTH){lsSet(PEND_KEY,{invite:tok});setHash('');toast('Sign in with the email the invite was sent to.');siOpen();return}
+  try{const i=await rpc('swf_invite_info',{p_token:tok});setHash(POD?'pod='+POD.code:'');
+    if(!i){toast('That invite link doesn’t work.');return}
+    if(!i.mine){toast('That invite was sent to a different email. Sign in with that one.');return}
+    if(i.status==='accepted'&&i.code){await openPod(i.code);return}
+    if(i.status!=='pending'){toast('That invite was already used.');return}
+    await loadMe();acOpen();
+  }catch(e){toast(e.message)}
+}
 
 let toastT=0;
-function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4000)}
-async function invite(){
-  if(!POD)return;const url=podLink(),text='Come play Snoods with Friends in our pod! Ask me for the pod password.';
-  if(navigator.share){try{await navigator.share({title:'Snoods with Friends',text,url});toast('Remember to tell them the pod password.');return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied! Tell them the password yourself.')}catch(e){ppOpen();$('pp-link').select()}
-}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,4500)}
 
-// the Pods panel: this pod's snoods, settings for whoever started it, switching, starting and joining
-function ppOpen(){$('pp').hidden=false;$('pp-msg').textContent='';ppRender()}
-function twoTap(b,label,fn){b.addEventListener('click',async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=label;return}b.disabled=true;await fn();b.disabled=false})}
+function ppOpen(){$('pp').hidden=false;$('pp-msg').textContent='';$('pp-invlink').hidden=true;ppRender()}
 function ppRender(){
-  $('pp-cur').hidden=!POD;$('pp-owner').hidden=!(POD&&POD.owner);
-  if(POD){$('pp-name').textContent=POD.name;$('pp-link').value=podLink();
-    $('pp-devices').textContent=POD.devices?'Joined on '+POD.devices+(POD.devices===1?' phone':' phones')+'.':'';
-    $('pp-leave').textContent=POD.owner?'Forget this pod on this phone':'Leave this pod';
-    const box=$('pp-members');box.textContent='';const ms=Array.isArray(POD.members)?POD.members:[];
-    if(POD.preset==='lavender'){const n=document.createElement('p');n.className='ed-small';n.textContent='The whole Lavender crew is built in. Snoods added here join them.';box.appendChild(n)}
-    if(!ms.length&&POD.preset!=='lavender'){const n=document.createElement('p');n.className='ed-small';n.textContent='No snoods yet.';box.appendChild(n)}
-    ms.forEach(m=>{const row=document.createElement('div');row.className='ed-row';
-      const c=document.createElement('canvas');c.width=c.height=80;drawToon(c.getContext('2d'),40,42,62,frClean({...(m.toon||{}),name:m.name}));
-      const n=document.createElement('span');n.textContent=m.name+(m.mine?' (made on this phone)':'');row.append(c,n);
-      if(m.mine||POD.owner){const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Remove';
-        twoTap(b,'Sure?',async()=>{try{await rpc('remove_member',{p_code:POD.code,p_id:m.id,p_key:KEY});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}});
-        row.appendChild(b)}
-      box.appendChild(row)})}
-  const del=$('pp-delete');del.dataset.sure='';del.textContent='Delete this pod';
-  const list=$('pp-list');list.textContent='';const mine=myPods().filter(p=>!POD||p.code!==POD.code);
+  $('pp-cur').hidden=!POD;
+  if(ME&&ME.admin&&!$('pp-theme').querySelector('[value=lavender]')){const o=el('option',null,'The Lavender crew');o.value='lavender';$('pp-theme').appendChild(o)}
+  if(POD){$('pp-name').textContent=POD.name;
+    const pb=$('pp-players');pb.textContent='';
+    (POD.players||[]).forEach(p=>{const row=el('div','ed-row'),w=el('span','who',p.nick+(p.host?' (host)':''));
+      w.appendChild(el('small',null,p.consent?'OK with snoods of them (approves each one)':'No snoods of them'));row.appendChild(w);
+      if(p.mine){const me=p.id===PLAYER.id,b=btn(p.consent?'Stop snoods of '+(me?'me':p.nick):'OK snoods of '+(me?'me':p.nick),'ghost',async()=>{
+        try{await rpc('swf_set_consent',{p_code:POD.code,p_player:p.id,p_on:!p.consent});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}});
+        b.style.fontSize='13px';row.appendChild(b)}
+      pb.appendChild(row)});
+    const sb=$('pp-snoods');sb.textContent='';const own=podToons();
+    if(!own.length)sb.appendChild(el('p','ed-small',POD.theme==='lavender'?'Just the Lavender crew so far.':'None yet: the stand-ins are holding the spots.'));
+    (POD.snoods||[]).forEach((s,i)=>{const row=el('div','ed-row');row.appendChild(toonCanvas(own[i]));
+      const w=el('span','who',s.name);w.appendChild(el('small',null,(s.kind==='person'?'':s.kind==='animal'?'Animal · ':'Alien · ')+'made by '+s.by));row.appendChild(w);
+      if(s.can_remove){const b=btn(s.kind==='person'&&s.of===PLAYER.id?'Hide':'Remove','ghost');twoTap(b,'Sure?',async()=>{try{await rpc('swf_remove_snood',{p_id:s.id});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}});row.appendChild(b)}
+      sb.appendChild(row)});
+    (POD.waiting||[]).forEach(w=>sb.appendChild(el('p','ed-small','Your snood of '+w.name+' is waiting for their OK.')));
+    $('pp-delete').hidden=!POD.host_mine;
+  }
+  const list=$('pp-list');list.textContent='';const mine=PLAYER?PLAYER.pods.filter(p=>!POD||p.code!==POD.code):[];
   $('pp-otherwrap').hidden=!mine.length;
-  mine.forEach(p=>{const row=document.createElement('div');row.className='ed-row';const n=document.createElement('span');n.textContent=p.name;
-    const go=document.createElement('button');go.type='button';go.textContent='Open';go.addEventListener('click',async()=>{go.disabled=true;$('pp').hidden=true;if(!await openPod(p.code)){go.disabled=false}});
-    const x=document.createElement('button');x.type='button';x.className='ghost';x.textContent='Forget';x.title='Remove from this phone (the pod itself stays)';
-    x.addEventListener('click',()=>{forget(p.code);ppRender()});
-    row.append(n,go,x);list.appendChild(row)});
+  mine.forEach(p=>{const row=el('div','ed-row');row.append(el('span','who',p.name),btn('Open','',async()=>{$('pp').hidden=true;await openPod(p.code)}));list.appendChild(row)});
 }
-$('pp-new').addEventListener('submit',async e=>{e.preventDefault();const name=$('pp-newname').value.trim(),pass=$('pp-newpass').value;
-  if(!name){$('pp-newname').focus();return}if(pass.trim().length<4){$('pp-msg').textContent='Pick a pod password, at least 4 letters or numbers.';$('pp-newpass').focus();return}
+$('pp-new').addEventListener('submit',async e=>{e.preventDefault();const name=$('pp-newname').value.trim();if(!name){$('pp-newname').focus();return}
   const b=$('pp-new').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
-  try{const code=await rpc('create_pod',{p_name:name,p_pass:pass,p_key:KEY,p_theme:$('pp-theme').value});track('pod','');$('pp-newname').value='';$('pp-newpass').value='';
-    if(await openPod(code)){$('pp').hidden=true;toast('Pod started! Make your snood, then invite your people.');frOpen()}}
+  try{const code=await rpc('swf_create_pod',{p_name:name,p_theme:$('pp-theme').value,p_player:PLAYER.id});track('pod','');$('pp-newname').value='';
+    await loadMe();if(await openPod(code)){toast('Pod started! Invite your people, and make some snoods.');ppRender()}}
   catch(err){$('pp-msg').textContent=err.message}b.disabled=false});
-$('pp-join').addEventListener('submit',async e=>{e.preventDefault();const code=codeOf($('pp-code').value);
-  if(!code){$('pp-msg').textContent='Paste the whole invite link, or just the code after pod=';return}
-  $('pp-code').value='';$('pp').hidden=true;await openPod(code,{fromLink:true})});
-$('pp-leave').addEventListener('click',async()=>{if(!POD)return;const c=POD.code;
-  if(!POD.owner){try{await rpc('leave_pod',{p_code:c,p_key:KEY})}catch(e){}}
-  forget(c);noPod();ppRender()});
-$('pp-pass').addEventListener('submit',async e=>{e.preventDefault();const pass=$('pp-newpass2').value,kick=$('pp-kick').checked;
-  if(pass.trim().length<4){$('pp-msg').textContent='The password needs at least 4 letters or numbers.';return}
-  try{await rpc('set_pod_pass',{p_code:POD.code,p_key:KEY,p_pass:pass,p_kick:kick});$('pp-newpass2').value='';$('pp-kick').checked=false;
-    await reloadPod();toast(kick?'New password set. Everyone else needs it to get back in.':'New password set. Phones already in stay in.')}
-  catch(err){$('pp-msg').textContent=err.message}});
-twoTap($('pp-delete'),'Tap again: delete everything',async()=>{const c=POD.code;
-  try{await rpc('delete_pod',{p_code:c,p_key:KEY});forget(c);$('pp').hidden=true;noPod();toast('Pod deleted, with all its snoods and scores.')}
-  catch(err){$('pp-msg').textContent=err.message}});
-$('pp-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pp-link').value);toast('Link copied! Tell them the password yourself.')}catch(e){$('pp-link').select()}});
+$('pp-inv').addEventListener('submit',async e=>{e.preventDefault();const email=$('pp-email').value.trim();if(!email)return;
+  const b=$('pp-inv').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
+  try{const tok=await rpc('swf_invite',{p_code:POD.code,p_player:PLAYER.id,p_email:email});track('invite','');$('pp-email').value='';
+    $('pp-link').value=BASE+'#invite='+tok;$('pp-invnote').textContent='Invited '+email+'. If they already play, it’s waiting in their account. Otherwise send them this link. It only works for that email.';$('pp-invlink').hidden=false}
+  catch(err){$('pp-msg').textContent=err.message}b.disabled=false});
+$('pp-copy').addEventListener('click',async()=>{const url=$('pp-link').value,text='Come play Snoods with Friends in our pod “'+POD.name+'”!';
+  if(navigator.share){try{await navigator.share({title:'Snoods with Friends',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied.')}catch(e){$('pp-link').select()}});
+twoTap($('pp-leave'),'Tap again to leave',async()=>{try{await rpc('swf_leave_pod',{p_code:POD.code,p_player:PLAYER.id});try{localStorage.removeItem(PODK(PLAYER.id))}catch(e){}
+  POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('You left the pod.')}catch(e){$('pp-msg').textContent=e.message}});
+twoTap($('pp-delete'),'Tap again: delete it all',async()=>{try{await rpc('swf_delete_pod',{p_code:POD.code});POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('Pod deleted.')}catch(e){$('pp-msg').textContent=e.message}});
 $('pp-close').addEventListener('click',()=>$('pp').hidden=true);
 $('podChip').addEventListener('click',ppOpen);
-$('startPod').addEventListener('click',()=>{ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
-$('invite').addEventListener('click',invite);
-window.addEventListener('hashchange',()=>{const c=codeOf(location.hash);if(c&&(!POD||POD.code!==c))openPod(c,{fromLink:true})});
-setInterval(()=>{if(POD&&!$('ov').hidden&&!document.hidden)reloadPod()},30000);
+$('startPod').addEventListener('click',()=>{if(!AUTH){siOpen();return}if(!PLAYER){acOpen();return}ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
+$('invite').addEventListener('click',()=>{ppOpen();setTimeout(()=>{$('pp-email').scrollIntoView({block:'center'});$('pp-email').focus()},50)});
+window.addEventListener('hashchange',()=>{const t=invOf(location.hash),c=codeOf(location.hash);if(t)openInvite(t);else if(c&&AUTH&&(!POD||POD.code!==c))openPod(c)});
+setInterval(async()=>{if(AUTH&&!document.hidden&&!$('ov').hidden){try{await loadMe();await reloadPod()}catch(e){}}},30000);
 
-// start: the pod in the link, else the last one used on this phone
-{const fromLink=codeOf(location.hash),last=lsGet(CUR_KEY,null),code=fromLink||last;
-  if(code){const c=lsGet(podCache(code),null);if(c){POD=c;applyPod()}else applyPod();openPod(code,{fromLink:!!fromLink})}else applyPod()}
+// ---------- start ----------
+(async()=>{
+  // coming back from the sign-in link in the email
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('access_token')){setAuth({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_in:h.get('expires_in')});setHash('');track('signin','')}
+  else if(h.get('error_description')){setHash('');toast('That sign-in link didn’t work: '+h.get('error_description'))}
+  const tok=invOf(location.hash);
+  applyPod();
+  if(!AUTH){if(tok)openInvite(tok);else{const c=codeOf(location.hash);if(c){lsSet(PEND_KEY,{pod:c});toast('Sign in to open that pod.')}}return}
+  try{if(tok){await loadMe();if(PLAYER)await openInvite(tok);else{lsSet(PEND_KEY,{invite:tok});acOpen()}}else await afterSignIn()}catch(e){toast(e.message)}
+})();

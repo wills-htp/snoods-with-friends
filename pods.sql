@@ -139,7 +139,7 @@ create or replace function public.swf_me() returns json language sql stable secu
         'pods', coalesce((select json_agg(json_build_object('code', d.code, 'name', d.name) order by pp.joined_at)
                           from swf_pod_players pp join swf_pods d on d.code = pp.pod where pp.player = p.id), '[]'::json))
         order by p.is_kid, p.created_at) from swf_players p where p.account = auth.uid()), '[]'::json),
-    'invites', coalesce((select json_agg(json_build_object('token', i.token, 'pod', d.name, 'from', coalesce(f.nick, 'Someone'), 'for_kid', i.for_kid) order by i.created_at)
+    'invites', coalesce((select json_agg(json_build_object('token', i.token, 'pod', d.name, 'code', d.code, 'from', coalesce(f.nick, 'Someone'), 'for_kid', i.for_kid) order by i.created_at)
         from swf_invites i join swf_pods d on d.code = i.pod left join swf_players f on f.id = i.invited_by
         where i.status = 'pending' and lower(i.email) = lower(auth.email())), '[]'::json),
     'approvals', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'of', o.nick, 'by', coalesce(m.nick, 'Someone'), 'toon', s.toon) order by s.created_at)
@@ -299,7 +299,7 @@ begin
   for i in 1..array_length(p_players, 1) loop
     if not swf_mine(p_players[i]) then raise exception 'Not your player'; end if;
     insert into swf_pod_players(pod, player, consent) values (inv.pod, p_players[i], coalesce(p_consent[i], false))
-      on conflict (pod, player) do update set consent = excluded.consent;
+      on conflict (pod, player) do nothing;  -- already in: leave their settings alone
   end loop;
   update swf_invites set status = 'accepted' where token = p_token;
   return inv.pod;

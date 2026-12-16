@@ -229,15 +229,18 @@ function inviteCard(inv){
   const c=el('div','card');c.appendChild(el('p',null,inv.from+' invited you to the pod “'+inv.pod+'”. Who’s joining?'));
   if(inv.for_kid&&!(ME.players||[]).some(p=>p.kid))c.appendChild(el('p','ed-small','Your kid passed this invite to you. Open “Add a kid to your account” below, add them, then tick them here.'));
   const rows=(ME.players||[]).map(p=>{const j=el('input');j.type='checkbox';j.checked=!p.kid;const k=el('input');k.type='checkbox';
+    if((p.pods||[]).some(d=>d.code===inv.code)){const l=el('label');l.style.opacity='.6';j.checked=false;j.disabled=true;l.append(j,document.createTextNode(p.nick+' is already in'));c.append(l);return null}
     const l1=el('label');l1.append(j,document.createTextNode(p.nick+' joins'));
     const l2=el('label');l2.style.marginLeft='26px';l2.style.fontSize='13px';l2.append(k,document.createTextNode('OK for people in this pod to make snoods of '+(p.kid?p.nick:'me')+'. You’ll approve each one.'));
-    c.append(l1,l2);return {p,j,k}});
+    c.append(l1,l2);return {p,j,k}}).filter(Boolean);
   const bs=el('div','ed-btns');
   bs.append(btn('No thanks','ghost',async()=>{try{await rpc('swf_decline_invite',{p_token:inv.token});await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
     btn('Join','',async()=>{const pick=rows.filter(r=>r.j.checked);if(!pick.length){$('ac-msg').textContent='Tick who’s joining.';return}
       try{const code=await rpc('swf_accept_invite',{p_token:inv.token,p_players:pick.map(r=>r.p.id),p_consent:pick.map(r=>r.k.checked)});track('join','');
-        await loadMe();if(!pick.some(r=>r.p.id===PLAYER.id)){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
-        toast('You’re in!');promptMine()}catch(e){$('ac-msg').textContent=e.message}}));
+        // whoever is playing stays playing if they're already in that pod (e.g. a kid adding their grown-up's player)
+        const wasIn=PLAYER&&(PLAYER.pods||[]).some(d=>d.code===code),joined=pick.some(r=>r.p.id===PLAYER.id);
+        await loadMe();if(!wasIn&&!joined){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
+        if(wasIn&&!joined){toast(pick.map(r=>r.p.nick).join(' and ')+' joined '+POD.name+'.')}else{toast('You’re in!');promptMine()}}catch(e){$('ac-msg').textContent=e.message}}));
   c.appendChild(bs);return c;
 }
 function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
@@ -317,6 +320,7 @@ $('pp-inv').addEventListener('submit',e=>{e.preventDefault();sendInvite()});
 async function sendInvite(){const email=$('pp-email').value.trim();if(!email)return;
   const b=$('pp-inv').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
   try{const tok=await rpc('swf_invite',{p_code:POD.code,p_player:PLAYER.id,p_email:email});track('invite','');$('pp-email').value='';
+    if(ME&&String(ME.email||'').toLowerCase()===email.toLowerCase()){await loadMe();$('pp-invlink').hidden=true;$('pp-msg').textContent='That’s this account’s own email, so the invite is waiting in the account panel. Pick who joins there.';b.disabled=false;return}
     $('pp-link').value=BASE+'#invite='+tok;$('pp-invnote').textContent='Invited '+email+'. If they already play, it’s waiting in their account. Otherwise send them this link. It only works for that email.';$('pp-invlink').hidden=false}
   catch(err){$('pp-msg').textContent=err.message}b.disabled=false}
 $('pp-copy').addEventListener('click',async()=>{const url=$('pp-link').value,text='Come play Snoods with Friends in our pod “'+POD.name+'”!';

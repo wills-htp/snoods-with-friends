@@ -124,7 +124,7 @@ $('si-kidf').addEventListener('submit',async e=>{e.preventDefault();const email=
       if(!r.ok)p.passed=false;else p.passed=true}  // already passed on (e.g. tapping Send again) is fine: still send the link
     await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});track('agegate_grownup','');
     $('si-email').value=email;$('si-to').textContent=email;siShow('si-2');
-    $('si-msg').textContent='Sent! Ask them to type the code from the email here, or open the email on this device.'}
+    $('si-msg').textContent='Sent! Ask them to type the code from the email here.'}
   catch(err){$('si-msg').textContent=err.message}finally{b.disabled=false}});
 $('si-close').addEventListener('click',()=>$('signin').hidden=true);
 

@@ -52,6 +52,8 @@ create table if not exists public.swf_invites (
   created_at timestamptz not null default now()
 );
 create index if not exists swf_invites_email on public.swf_invites(lower(email));
+-- set when a kid under 13 passed the invite to their grown-up
+alter table public.swf_invites add column if not exists for_kid boolean not null default false;
 
 create table if not exists public.swf_snoods (
   id bigint generated always as identity primary key,
@@ -404,7 +406,6 @@ end $$;
 
 -- A kid under 13 who opens an invite hands it to their grown-up's email. Anyone holding the
 -- invite link can do this once; after that only the grown-up can accept it.
-alter table public.swf_invites add column if not exists for_kid boolean not null default false;
 create or replace function public.swf_invite_to_grownup(p_token text, p_email text) returns void language plpgsql security definer set search_path = public as $$
 begin
   p_email := lower(trim(p_email));

@@ -16,7 +16,9 @@ function frClean(f){
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
 function frOpen(){if(!POD)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
-function frClose(){$('ed').hidden=true}
+function frClose(){$('ed').hidden=true;frForget()}
+// drop the photo from memory as soon as it isn't needed: it is never saved or sent anywhere
+function frForget(){ED.px=null;ED.img=null;ED.pts=[];const c=$('ed-pic');c.width=c.height=0}
 function frStep(s){['photo','tap','tune'].forEach(k=>$('ed-'+k).hidden=k!==s)}
 function frLoadImage(f){
   if(!f||!/^image\//.test(f.type||''))return;
@@ -43,7 +45,7 @@ $('ed-pic').addEventListener('click',e=>{
   if(ED.pts.length===3){ED.rec=frMeasure();
     if($('ed-face0m').value==='me'){ED.rec.face=$('ed-face0').value;if($('ed-acc0m').value!=='me')ED.rec.accent=lum(hexRGB(ED.rec.face))>150?'#2b2b30':'#ffffff'}
     if($('ed-acc0m').value==='me')ED.rec.accent=$('ed-acc0').value;
-    frFill(ED.rec);frStep('tune');frPreview();frQuickLabels()}
+    frFill(ED.rec);frForget();frStep('tune');frPreview();frQuickLabels()}
 });
 $('ed-redo').addEventListener('click',()=>{ED.pts=[];frTapHint()});
 
@@ -183,7 +185,7 @@ document.querySelectorAll('.ed-quick button').forEach(b=>b.addEventListener('cli
   $('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
 $('ed-save').addEventListener('click',async()=>{
   if(!POD)return;const f=frRead(),b=$('ed-save');b.disabled=true;b.textContent='Saving\u2026';
-  try{await rpc('add_member',{p_code:POD.code,p_name:f.name,p_toon:f,p_sid:SID});track('snood',f.name);POD.justJoined=false;await reloadPod();
+  try{await rpc('add_member',{p_code:POD.code,p_name:f.name,p_toon:f,p_key:KEY});track('snood','');POD.justJoined=false;await reloadPod();
     frStep('photo');$('ed-msg').textContent=f.name+' is in '+POD.name+'! Make another, or close and play.'}
   catch(e){$('ed-msg').textContent='Couldn\u2019t save: '+e.message}
   b.disabled=false;b.textContent='Add to pod'});

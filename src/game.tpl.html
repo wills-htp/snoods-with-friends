@@ -108,13 +108,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ed form.pp-form button{min-height:44px;font-size:16px;padding:0 18px}
 .ed-row button+button{margin-left:-2px}
 #pp-link{flex:1;font-size:14px}
+.privlink{color:rgba(255,255,255,.75);font-size:13px}.ed a{color:#6a2fb0}
 .ed-msg{font-weight:700;color:#b0306f;min-height:0;margin:8px 0 0}.ed-msg:empty{display:none}
 </style></head><body>
 <div class="wrap">
 <div class="cab">
 <div class="danger"><span>Level <b id="lv">1</b></span><span>Score <b id="sc">0</b></span><div class="meter" aria-label="Danger"><i id="dm"></i></div></div>
 <div class="board" id="board"><canvas id="cv"></canvas>
-<div class="ov" id="ov"><button type="button" class="podchip" id="podChip">Pods</button><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div></div>
+<div class="ov" id="ov"><button type="button" class="podchip" id="podChip">Pods</button><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
 </div>
 <div class="row"><button class="ghost" id="swap">Swap</button><button class="ghost" id="mus" aria-pressed="true">Music on</button><button class="ghost" id="restart">Restart</button></div>
 </div>
@@ -132,7 +133,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label>Face color<select id="ed-face0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-face0" value="#ff6fb5" hidden></label>
 <label>Trim color<select id="ed-acc0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-acc0" value="#ffffff" hidden></label>
 </div>
-<p class="ed-small">The photo stays on this phone. Only the cartoon is shared with your pod.</p>
+<p class="ed-small">The photo never leaves this phone and is forgotten as soon as the cartoon is made. Only the cartoon and the name are shared, and only with your pod. Use a first name or nickname. <a href="privacy.html" target="_blank">Privacy</a></p>
 </div>
 <div id="ed-tap" hidden><p id="ed-taphint" style="font-weight:700"></p><canvas id="ed-pic"></canvas><div class="ed-btns"><button type="button" class="ghost" id="ed-redo">Start taps over</button></div></div>
 <div id="ed-tune" hidden><canvas id="ed-prev" width="360" height="360"></canvas>
@@ -145,7 +146,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <button type="button" class="ghost" data-q="glasses">Glasses</button>
 </div>
 <div class="ed-grid ed-colors">
-<label class="wide">Name<input type="text" id="ed-name" maxlength="16" placeholder="Friend's name"></label>
+<label class="wide">Name<input type="text" id="ed-name" maxlength="16" placeholder="First name or nickname"></label>
 <label>Face color<input type="color" id="ed-face"></label>
 <label>Trim color<input type="color" id="ed-accent"></label>
 </div>
@@ -165,16 +166,28 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div></div>
 <div class="ed" id="pp" hidden><div class="panel">
 <div class="ed-head"><h3>Pods</h3><button type="button" class="ghost" id="pp-close">Close</button></div>
-<p class="ed-small" style="margin-top:4px">A pod is your group: family, friends, the office. Everyone in it plays with the same snoods and shares a score board.</p>
+<p class="ed-small" style="margin-top:4px">A pod is your group: family, friends, the office. Everyone in it plays with the same snoods and shares a score board. Pods are private: joining takes the invite link and the pod password. <a href="privacy.html" target="_blank">Privacy</a></p>
 <p class="ed-msg" id="pp-msg"></p>
 <div id="pp-cur"><h4 id="pp-name"></h4>
 <div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-link" readonly aria-label="Invite link"><button type="button" id="pp-copy">Copy link</button></div>
-<p class="ed-small" style="margin-top:4px">Anyone with this link can join. Send it to your people.</p>
+<p class="ed-small" style="margin-top:4px">Send the link to your people, and tell them the password yourself (in person, or in a different message). <span id="pp-devices"></span></p>
 <h4>Snoods in this pod</h4><div id="pp-members"></div>
-<div class="ed-btns"><button type="button" class="ghost" id="pp-leave">Leave this pod on this phone</button></div></div>
+<div id="pp-owner"><h4>Pod settings</h4><p class="ed-small" style="margin:0 0 6px">You started this pod, so you can remove any snood, change the password, or delete it all.</p>
+<form class="pp-form" id="pp-pass"><input type="text" id="pp-newpass2" autocomplete="off" autocapitalize="none" placeholder="New password" aria-label="New pod password"><button type="submit">Change</button></form>
+<label class="ed-small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="pp-kick"> Make everyone else type the new password</label>
+<div class="ed-btns"><button type="button" class="ghost" id="pp-delete">Delete this pod</button></div></div>
+<div class="ed-btns"><button type="button" class="ghost" id="pp-leave">Leave this pod</button></div></div>
 <div id="pp-otherwrap"><h4>Your other pods</h4><div id="pp-list"></div></div>
-<h4>Start a new pod</h4><form class="pp-form" id="pp-new"><input type="text" id="pp-newname" maxlength="40" placeholder="Like “The Smiths” or “Tuesday Crew”" aria-label="Pod name"><button type="submit">Start</button></form>
+<h4>Start a new pod</h4><form id="pp-new" style="display:flex;flex-direction:column;gap:8px"><input type="text" id="pp-newname" maxlength="40" placeholder="Pod name, like “The Smiths”" aria-label="Pod name"><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-newpass" maxlength="40" autocomplete="off" autocapitalize="none" placeholder="Pod password (you pick)" aria-label="Pod password" style="flex:1"><button type="submit">Start</button></div></form>
 <h4>Join a pod</h4><form class="pp-form" id="pp-join"><input type="text" id="pp-code" placeholder="Paste an invite link" aria-label="Invite link or code"><button type="submit">Join</button></form>
+</div></div>
+<div class="ed" id="lock" hidden><div class="panel">
+<div class="ed-head"><h3>Private pod</h3></div>
+<p>You’ve been invited to a pod on Snoods with Friends. Pods are private, so you need the pod password. Ask the person who invited you.</p>
+<p class="ed-msg" id="lock-msg"></p>
+<form class="pp-form" id="lock-form"><input type="text" id="lock-pass" autocomplete="off" autocapitalize="none" placeholder="Pod password" aria-label="Pod password"><button type="submit">Join</button></form>
+<div class="ed-btns"><button type="button" class="ghost" id="lock-cancel">Not now</button></div>
+<p class="ed-small"><a href="privacy.html" target="_blank">How we keep pods and photos private</a></p>
 </div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
@@ -634,10 +647,10 @@ function offerScore(sc){
   setTimeout(()=>{try{$('hsName').focus()}catch(e){}},50);
 }
 async function saveScore(name,sc){
-  track('score',name.slice(0,16)+': '+sc);
+  track('score',String(sc));
   const e={name:name.slice(0,16),score:sc,at:Date.now()};LB.lastKey=e.name+'|'+sc;lsSet(LSN,name);
   if(POD){
-    try{await rpc('add_score',{p_code:POD.code,p_name:e.name,p_score:sc,p_level:level,p_sid:SID});LB.all=sortTrim([...LB.all,e]);LB.week=sortTrim([...LB.week,e]);renderLB();reloadPod()}
+    try{await rpc('add_score',{p_code:POD.code,p_name:e.name,p_score:sc,p_level:level,p_key:KEY});LB.all=sortTrim([...LB.all,e]);LB.week=sortTrim([...LB.week,e]);renderLB();reloadPod()}
     catch(err){toast('Couldn\u2019t save your score: '+err.message)}
     return;
   }

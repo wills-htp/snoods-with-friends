@@ -111,6 +111,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ed-row .who{flex:1;line-height:1.25}.ed-row .who small{display:block;opacity:.7;font-size:12px}
 .ov{padding-top:56px}
 .ovbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mkrow{margin:4px 0 12px}.mkrow .mknote{margin:0 0 8px;font-weight:700}.mkrow button{font-size:15px;padding:10px 16px}
 .ovbtns [hidden],#go[hidden],#startPod[hidden]{display:none}
 #go.ghost{background:rgba(255,255,255,.25);color:#fff}
 .tabs{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.tabs[hidden]{display:none}
@@ -129,7 +130,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="cab">
 <div class="danger"><span>Level <b id="lv">1</b></span><span>Score <b id="sc">0</b></span><div class="meter" aria-label="Danger"><i id="dm"></i></div></div>
 <div class="board" id="board"><canvas id="cv"></canvas>
-<div class="ov" id="ov"><div class="chips"><button type="button" class="podchip" id="podChip">Pods</button><button type="button" class="podchip" id="acctChip">Sign in</button></div><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
+<div class="ov" id="ov"><div class="chips"><button type="button" class="podchip" id="podChip">Pods</button><button type="button" class="podchip" id="acctChip">Sign in</button></div><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="mkrow" id="mkrow" hidden><p class="mknote" id="mkNote"></p><div class="ovbtns"><button type="button" data-mk="me">Me</button><button type="button" data-mk="pet">A pet</button><button type="button" data-mk="other">Someone in the pod</button></div></div>
+<div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
 </div>
 <div class="row"><button class="ghost" id="swap">Swap</button><button class="ghost" id="mus" aria-pressed="true">Music on</button><button class="ghost" id="restart">Restart</button></div>
 </div>
@@ -137,9 +139,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <p class="note" id="castNote"></p><button class="addfriend" type="button" hidden>Make a snood</button></section>
 </div>
 <div class="ed" id="ed" hidden><div class="panel">
-<div class="ed-head"><h3>Make a snood</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
+<div class="ed-head"><h3 id="ed-h">Make a snood</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
 <div id="ed-photo">
 <p class="ed-msg" id="ed-msg"></p>
+<p class="ed-tip" id="ed-lead" hidden></p>
 <p class="ed-tip">Make yourself, someone in the pod, or an animal or alien. Photos work best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
 <div class="ed-drop" id="ed-drop" tabindex="0"><strong>Paste a photo here</strong><span>or</span><label class="pick">Choose photo<input type="file" id="ed-file" accept="image/*" hidden></label></div>
 <h4>No photo? Design one</h4>
@@ -200,7 +203,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed" id="pp" hidden><div class="panel">
 <div class="ed-head"><h3>Pods</h3><button type="button" class="ghost" id="pp-close">Close</button></div>
 <p class="ed-msg" id="pp-msg"></p>
-<div id="pp-cur"><h4 id="pp-name" style="font-size:20px"></h4>
+<div id="pp-cur"><div style="display:flex;align-items:center;gap:8px"><h4 id="pp-name" style="font-size:20px;flex:1"></h4><button type="button" class="ghost" id="pp-ren" hidden style="font-size:13px;padding:6px 12px">Rename</button></div>
+<form class="pp-form" id="pp-renf" hidden style="display:flex;gap:8px"><input type="text" id="pp-rename" maxlength="40" aria-label="New pod name"><button type="submit">Save</button></form>
 <h4>Players</h4><div id="pp-players"></div>
 <h4>Invite someone</h4>
 <p class="ed-small" style="margin:0 0 6px">Invite anyone by email: friends, family, anyone. Kids under 13 join through a parent or caretaker.</p>
@@ -1190,7 +1194,17 @@ function frClean(f){
 }
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
-function frOpen(){if(!POD||!PLAYER)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
+// mode 'me': their own snood first (Close reads "Skip for now"); 'pet': straight to the pet picker; 'other': a snood of someone else in the pod
+function frOpen(mode,who){if(!POD||!PLAYER)return;if(typeof mode!=='string')mode='';
+  ED.mode=mode;ED.who=mode==='me'?PLAYER.id:(who||null);$('ed').hidden=false;$('ed-msg').textContent='';$('ed-kind').value='';
+  const o=mode==='other'&&ED.who&&(POD.players||[]).find(p=>p.id===ED.who);
+  $('ed-h').textContent=mode==='me'?'Make your snood!':o?'Make a snood of '+o.nick:'Make a snood';
+  $('ed-close').textContent=mode==='me'?'Skip for now':'Close';
+  $('ed-lead').hidden=!(mode==='me'||o);
+  $('ed-lead').textContent=mode==='me'?'Start with you! Use a clear photo of your face, or tap “A person” below to design yourself. It’s how everyone else gets to pop you.':o?'Use a photo of '+o.nick+', or tap “A person” to design them. It goes to '+o.nick+(o.mine?'':' to approve')+' before it’s in the game.':'';
+  frStep('photo');if(mode==='pet'){frNew('animal')}}
+// right after joining or starting a pod: if they aren't in it yet, open the maker on themselves
+function promptMine(){if(POD&&PLAYER&&!(POD.snoods||[]).some(s=>s.kind==='person'&&s.of===PLAYER.id))frOpen('me')}
 function frClose(){$('ed').hidden=true;frForget()}
 // drop the photo from memory as soon as it isn't needed: it is never saved or sent anywhere
 function frForget(){ED.px=null;ED.img=null;ED.pts=[];const c=$('ed-pic');c.width=c.height=0}
@@ -1344,7 +1358,7 @@ function frFill(r){
   frKindUI();
 }
 // people snoods are always of a player in the pod: never a typed name
-function frWho(){const sel=$('ed-who'),was=sel.value||(PLAYER&&PLAYER.id);sel.textContent='';
+function frWho(){const sel=$('ed-who'),was=ED.who||sel.value||(PLAYER&&PLAYER.id);sel.textContent='';
   (POD&&POD.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;
     o.textContent=p.nick+(p.id===PLAYER.id?' (me)':p.mine?'':p.consent?' (they approve it)':' (hasn’t said OK)');o.disabled=!p.mine&&!p.consent;sel.appendChild(o)});
   sel.value=was;if(sel.selectedIndex<0||sel.options[sel.selectedIndex].disabled)sel.value=PLAYER?PLAYER.id:'';frWhoNote()}
@@ -1406,12 +1420,16 @@ $('ed-save').addEventListener('click',async()=>{
   b.disabled=true;b.textContent='Saving…';
   try{const r=await rpc('swf_add_snood',{p_code:POD.code,p_player:PLAYER.id,p_kind:k||'person',p_of:k?null:$('ed-who').value,p_name:f.name,p_toon:f});track('snood','');
     await reloadPod();frStep('photo');
-    $('ed-msg').textContent=r.status==='pending'?'Sent to '+r.name+' to approve. It goes in the game once they say OK.':r.name+' is in '+POD.name+'! Make another, or close and play.'}
+    const self=!k&&$('ed-who').value===PLAYER.id;
+    if(ED.mode==='me'||self){ED.mode='';ED.who=null;$('ed-h').textContent='Make a snood';$('ed-close').textContent='Close';$('ed-lead').hidden=true}
+    $('ed-msg').textContent=r.status==='pending'?'Sent to '+r.name+' to approve. It goes in the game once they say OK.':self?'Nice, you’re in '+POD.name+'! Now add a pet, an animal or an alien, or close and play.':r.name+' is in '+POD.name+'! Make another, or close and play.'}
   catch(e){$('ed-msg').textContent='Couldn’t save: '+e.message}
   b.disabled=false;b.textContent='Add to pod'});
 $('ed-back').addEventListener('click',()=>frStep('photo'));
 $('ed-close').addEventListener('click',frClose);
-document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',frOpen));
+document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',()=>frOpen()));
+document.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.mk;
+  if(m==='other'){const o=(POD.players||[]).find(p=>p.id!==PLAYER.id&&(p.mine||p.consent));frOpen('other',o&&o.id)}else frOpen(m)}));
 window.__fr={open:frOpen,step:frStep,ED};
 
 // Accounts, players and pods.
@@ -1493,14 +1511,19 @@ function podUI(){
   chips();
   const real=TOONS.filter(t=>!t.filler).length,mine=POD&&PLAYER&&(POD.snoods||[]).some(s=>s.kind==='person'&&s.of===PLAYER.id);
   $('startPod').hidden=!!POD;$('startPod').textContent=AUTH?'Start a pod':'Sign in';
-  $('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
+  // what to make next: themselves first, then enough snoods to replace the stand-ins
+  const left=POD&&POD.theme!=='lavender'?Math.max(0,8-real):0,others=POD&&PLAYER?(POD.players||[]).filter(p=>p.id!==PLAYER.id&&(p.mine||p.consent)):[];
+  const mk=!!POD&&!!PLAYER&&(!mine||left>0);$('mkrow').hidden=!mk;
+  if(mk){$('mkNote').textContent=!mine?'You’re not in the game yet! Make your snood:':left+' stand-in'+(left>1?'s':'')+' left. Make snoods to replace '+(left>1?'them':'it')+':';
+    document.querySelector('[data-mk=me]').hidden=!!mine;document.querySelector('[data-mk=other]').hidden=!others.length}
+  $('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD||(mk&&!!b.closest('.ov')));
   $('go').classList.toggle('ghost',!POD);
   $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Stand-ins';
   $('castNote').textContent=POD?(real<8&&POD.theme!=='lavender'?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
   if(state==='menu'){
     $('ovT').textContent=POD?POD.name:'Snoods with Friends';
     $('ovP').textContent=!POD?(AUTH?'Start a pod, or open an invite someone sent you.':'Turn your people into snoods. Start a pod, invite your family or friends, and fight for the high score.')
-      :!mine?'Playing as '+PLAYER.nick+'. Make your snood so everyone can pop you!'
+      :!mine?'Playing as '+PLAYER.nick+'.'
       :'Playing as '+PLAYER.nick+'. Drag to aim, let go to launch.';
     $('go').textContent=POD?'Play':'Just play';
   }
@@ -1528,7 +1551,7 @@ $('ks-f').addEventListener('submit',async e=>{e.preventDefault();const nick=$('k
     PLAYER=kid;lsSet(PLAYER_KEY,kid.id);try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}
     const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
     $('kidset').hidden=true;
-    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod. Make a snood!');return}catch(err){}}
+    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod.');promptMine();return}catch(err){}}
     choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! Start a pod or make a snood.')}
   catch(err){$('ks-msg').textContent=err.message}finally{b.disabled=false}});
 (function(){const s=$('si-year'),y=new Date().getFullYear();for(let i=y;i>=y-100;i--){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}})();
@@ -1648,7 +1671,7 @@ function inviteCard(inv){
     btn('Join','',async()=>{const pick=rows.filter(r=>r.j.checked);if(!pick.length){$('ac-msg').textContent='Tick who’s joining.';return}
       try{const code=await rpc('swf_accept_invite',{p_token:inv.token,p_players:pick.map(r=>r.p.id),p_consent:pick.map(r=>r.k.checked)});track('join','');
         await loadMe();if(!pick.some(r=>r.p.id===PLAYER.id)){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
-        toast('You’re in! Make your snood, or an animal or alien.')}catch(e){$('ac-msg').textContent=e.message}}));
+        toast('You’re in!');promptMine()}catch(e){$('ac-msg').textContent=e.message}}));
   c.appendChild(bs);return c;
 }
 function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
@@ -1712,7 +1735,7 @@ function ppRender(){
         why.append(el('span','ed-small','What’s wrong?'),btn('Mean or gross','ghost',send('mean')),btn('It’s me and I didn’t say OK','ghost',send('notok')),btn('Something else','ghost',send('other')));
         row.appendChild(btn('Report','ghost',()=>{why.hidden=!why.hidden}));sb.append(row,why)}});
     (POD.waiting||[]).forEach(w=>sb.appendChild(el('p','ed-small','Your snood of '+w.name+' is waiting for their OK.')));
-    $('pp-delete').hidden=!POD.host_mine;
+    $('pp-delete').hidden=!POD.host_mine;$('pp-ren').hidden=!POD.host_mine||!$('pp-renf').hidden;
   }
   const list=$('pp-list');list.textContent='';const mine=PLAYER?PLAYER.pods.filter(p=>!POD||p.code!==POD.code):[];
   $('pp-otherwrap').hidden=!mine.length;
@@ -1722,7 +1745,7 @@ $('pp-new').addEventListener('submit',e=>{e.preventDefault();newPod()});
 async function newPod(){const name=$('pp-newname').value.trim();if(!name){$('pp-newname').focus();return}
   const b=$('pp-new').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
   try{const code=await rpc('swf_create_pod',{p_name:name,p_theme:$('pp-theme').value,p_player:PLAYER.id});track('pod','');$('pp-newname').value='';
-    await loadMe();if(await openPod(code)){toast('Pod started! Invite your people, and make some snoods.');ppRender()}}
+    await loadMe();if(await openPod(code)){$('pp').hidden=true;toast('Pod started! Make your snood, then invite your people.');promptMine()}}
   catch(err){$('pp-msg').textContent=err.message}b.disabled=false}
 $('pp-inv').addEventListener('submit',e=>{e.preventDefault();sendInvite()});
 async function sendInvite(){const email=$('pp-email').value.trim();if(!email)return;
@@ -1737,6 +1760,9 @@ twoTap($('pp-leave'),'Tap again to leave',(async()=>{try{await rpc('swf_leave_po
   POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('You left the pod.')}catch(e){$('pp-msg').textContent=e.message}}));
 twoTap($('pp-delete'),'Tap again: delete it all',(async()=>{try{await rpc('swf_delete_pod',{p_code:POD.code});POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('Pod deleted.')}catch(e){$('pp-msg').textContent=e.message}}));
 $('pp-close').addEventListener('click',()=>$('pp').hidden=true);
+$('pp-ren').addEventListener('click',()=>{$('pp-rename').value=POD.name;$('pp-renf').hidden=false;$('pp-ren').hidden=true;$('pp-rename').focus()});
+$('pp-renf').addEventListener('submit',async e=>{e.preventDefault();const n=$('pp-rename').value.trim();if(!n)return;
+  try{await rpc('swf_rename_pod',{p_code:POD.code,p_name:n});$('pp-renf').hidden=true;await loadMe();await reloadPod();ppRender();toast('Renamed to '+n+'.')}catch(err){$('pp-msg').textContent=err.message}});
 $('podChip').addEventListener('click',ppOpen);
 $('startPod').addEventListener('click',()=>{if(!AUTH){siOpen();return}if(!PLAYER){acOpen();return}ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
 $('invite').addEventListener('click',()=>{ppOpen();setTimeout(()=>{$('pp-email').scrollIntoView({block:'center'});$('pp-email').focus()},50)});

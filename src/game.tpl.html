@@ -111,6 +111,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .ed-row .who{flex:1;line-height:1.25}.ed-row .who small{display:block;opacity:.7;font-size:12px}
 .ov{padding-top:56px}
 .ovbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.mkrow{margin:4px 0 12px}.mkrow .mknote{margin:0 0 8px;font-weight:700}.mkrow button{font-size:15px;padding:10px 16px}
 .ovbtns [hidden],#go[hidden],#startPod[hidden]{display:none}
 #go.ghost{background:rgba(255,255,255,.25);color:#fff}
 .tabs{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.tabs[hidden]{display:none}
@@ -129,7 +130,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="cab">
 <div class="danger"><span>Level <b id="lv">1</b></span><span>Score <b id="sc">0</b></span><div class="meter" aria-label="Danger"><i id="dm"></i></div></div>
 <div class="board" id="board"><canvas id="cv"></canvas>
-<div class="ov" id="ov"><div class="chips"><button type="button" class="podchip" id="podChip">Pods</button><button type="button" class="podchip" id="acctChip">Sign in</button></div><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
+<div class="ov" id="ov"><div class="chips"><button type="button" class="podchip" id="podChip">Pods</button><button type="button" class="podchip" id="acctChip">Sign in</button></div><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="mkrow" id="mkrow" hidden><p class="mknote" id="mkNote"></p><div class="ovbtns"><button type="button" data-mk="me">Me</button><button type="button" data-mk="pet">A pet</button><button type="button" data-mk="other">Someone in the pod</button></div></div>
+<div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div><a class="privlink" href="privacy.html" target="_blank">Privacy</a></div>
 </div>
 <div class="row"><button class="ghost" id="swap">Swap</button><button class="ghost" id="mus" aria-pressed="true">Music on</button><button class="ghost" id="restart">Restart</button></div>
 </div>
@@ -137,9 +139,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <p class="note" id="castNote"></p><button class="addfriend" type="button" hidden>Make a snood</button></section>
 </div>
 <div class="ed" id="ed" hidden><div class="panel">
-<div class="ed-head"><h3>Make a snood</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
+<div class="ed-head"><h3 id="ed-h">Make a snood</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
 <div id="ed-photo">
 <p class="ed-msg" id="ed-msg"></p>
+<p class="ed-tip" id="ed-lead" hidden></p>
 <p class="ed-tip">Make yourself, someone in the pod, or an animal or alien. Photos work best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
 <div class="ed-drop" id="ed-drop" tabindex="0"><strong>Paste a photo here</strong><span>or</span><label class="pick">Choose photo<input type="file" id="ed-file" accept="image/*" hidden></label></div>
 <h4>No photo? Design one</h4>
@@ -200,7 +203,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed" id="pp" hidden><div class="panel">
 <div class="ed-head"><h3>Pods</h3><button type="button" class="ghost" id="pp-close">Close</button></div>
 <p class="ed-msg" id="pp-msg"></p>
-<div id="pp-cur"><h4 id="pp-name" style="font-size:20px"></h4>
+<div id="pp-cur"><div style="display:flex;align-items:center;gap:8px"><h4 id="pp-name" style="font-size:20px;flex:1"></h4><button type="button" class="ghost" id="pp-ren" hidden style="font-size:13px;padding:6px 12px">Rename</button></div>
+<form class="pp-form" id="pp-renf" hidden style="display:flex;gap:8px"><input type="text" id="pp-rename" maxlength="40" aria-label="New pod name"><button type="submit">Save</button></form>
 <h4>Players</h4><div id="pp-players"></div>
 <h4>Invite someone</h4>
 <p class="ed-small" style="margin:0 0 6px">Invite anyone by email: friends, family, anyone. Kids under 13 join through a parent or caretaker.</p>

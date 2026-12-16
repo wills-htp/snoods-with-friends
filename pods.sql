@@ -246,6 +246,13 @@ begin
   delete from swf_pods where code = p_code;
 end $$;
 
+create or replace function public.swf_rename_pod(p_code text, p_name text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_host_mine(p_code) then raise exception 'Only the pod''s host can rename it'; end if;
+  if length(trim(coalesce(p_name, ''))) = 0 then raise exception 'Give it a name'; end if;
+  update swf_pods set name = left(trim(p_name), 40) where code = p_code;
+end $$;
+
 -- OK (or not) for others in this pod to make snoods of this player. Turning it off removes snoods of them made by others.
 create or replace function public.swf_set_consent(p_code text, p_player uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -423,7 +430,7 @@ do $$ declare f text; begin
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
   end loop;
   foreach f in array array['swf_me()', 'swf_add_player(text,boolean)', 'swf_rename_player(uuid,text)', 'swf_remove_player(uuid)', 'swf_delete_me()',
-                           'swf_create_pod(text,text,uuid)', 'swf_get_pod(text,uuid)', 'swf_leave_pod(text,uuid)', 'swf_delete_pod(text)',
+                           'swf_create_pod(text,text,uuid)', 'swf_get_pod(text,uuid)', 'swf_leave_pod(text,uuid)', 'swf_delete_pod(text)', 'swf_rename_pod(text,text)',
                            'swf_set_consent(text,uuid,boolean)', 'swf_invite(text,uuid,text)', 'swf_invite_info(text)',
                            'swf_accept_invite(text,uuid[],boolean[])', 'swf_decline_invite(text)', 'swf_add_snood(text,uuid,text,uuid,text,jsonb)',
                            'swf_review_snood(bigint,boolean)', 'swf_remove_snood(bigint)', 'swf_add_score(text,uuid,int,int)',

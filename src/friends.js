@@ -21,7 +21,17 @@ function frClean(f){
 }
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
-function frOpen(){if(!POD||!PLAYER)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
+// mode 'me': their own snood first (Close reads "Skip for now"); 'pet': straight to the pet picker; 'other': a snood of someone else in the pod
+function frOpen(mode,who){if(!POD||!PLAYER)return;if(typeof mode!=='string')mode='';
+  ED.mode=mode;ED.who=mode==='me'?PLAYER.id:(who||null);$('ed').hidden=false;$('ed-msg').textContent='';$('ed-kind').value='';
+  const o=mode==='other'&&ED.who&&(POD.players||[]).find(p=>p.id===ED.who);
+  $('ed-h').textContent=mode==='me'?'Make your snood!':o?'Make a snood of '+o.nick:'Make a snood';
+  $('ed-close').textContent=mode==='me'?'Skip for now':'Close';
+  $('ed-lead').hidden=!(mode==='me'||o);
+  $('ed-lead').textContent=mode==='me'?'Start with you! Use a clear photo of your face, or tap “A person” below to design yourself. It’s how everyone else gets to pop you.':o?'Use a photo of '+o.nick+', or tap “A person” to design them. It goes to '+o.nick+(o.mine?'':' to approve')+' before it’s in the game.':'';
+  frStep('photo');if(mode==='pet'){frNew('animal')}}
+// right after joining or starting a pod: if they aren't in it yet, open the maker on themselves
+function promptMine(){if(POD&&PLAYER&&!(POD.snoods||[]).some(s=>s.kind==='person'&&s.of===PLAYER.id))frOpen('me')}
 function frClose(){$('ed').hidden=true;frForget()}
 // drop the photo from memory as soon as it isn't needed: it is never saved or sent anywhere
 function frForget(){ED.px=null;ED.img=null;ED.pts=[];const c=$('ed-pic');c.width=c.height=0}
@@ -175,7 +185,7 @@ function frFill(r){
   frKindUI();
 }
 // people snoods are always of a player in the pod: never a typed name
-function frWho(){const sel=$('ed-who'),was=sel.value||(PLAYER&&PLAYER.id);sel.textContent='';
+function frWho(){const sel=$('ed-who'),was=ED.who||sel.value||(PLAYER&&PLAYER.id);sel.textContent='';
   (POD&&POD.players||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;
     o.textContent=p.nick+(p.id===PLAYER.id?' (me)':p.mine?'':p.consent?' (they approve it)':' (hasn’t said OK)');o.disabled=!p.mine&&!p.consent;sel.appendChild(o)});
   sel.value=was;if(sel.selectedIndex<0||sel.options[sel.selectedIndex].disabled)sel.value=PLAYER?PLAYER.id:'';frWhoNote()}
@@ -237,10 +247,14 @@ $('ed-save').addEventListener('click',async()=>{
   b.disabled=true;b.textContent='Saving…';
   try{const r=await rpc('swf_add_snood',{p_code:POD.code,p_player:PLAYER.id,p_kind:k||'person',p_of:k?null:$('ed-who').value,p_name:f.name,p_toon:f});track('snood','');
     await reloadPod();frStep('photo');
-    $('ed-msg').textContent=r.status==='pending'?'Sent to '+r.name+' to approve. It goes in the game once they say OK.':r.name+' is in '+POD.name+'! Make another, or close and play.'}
+    const self=!k&&$('ed-who').value===PLAYER.id;
+    if(ED.mode==='me'||self){ED.mode='';ED.who=null;$('ed-h').textContent='Make a snood';$('ed-close').textContent='Close';$('ed-lead').hidden=true}
+    $('ed-msg').textContent=r.status==='pending'?'Sent to '+r.name+' to approve. It goes in the game once they say OK.':self?'Nice, you’re in '+POD.name+'! Now add a pet, an animal or an alien, or close and play.':r.name+' is in '+POD.name+'! Make another, or close and play.'}
   catch(e){$('ed-msg').textContent='Couldn’t save: '+e.message}
   b.disabled=false;b.textContent='Add to pod'});
 $('ed-back').addEventListener('click',()=>frStep('photo'));
 $('ed-close').addEventListener('click',frClose);
-document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',frOpen));
+document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',()=>frOpen()));
+document.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.mk;
+  if(m==='other'){const o=(POD.players||[]).find(p=>p.id!==PLAYER.id&&(p.mine||p.consent));frOpen('other',o&&o.id)}else frOpen(m)}));
 window.__fr={open:frOpen,step:frStep,ED};

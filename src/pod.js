@@ -77,14 +77,19 @@ function podUI(){
   chips();
   const real=TOONS.filter(t=>!t.filler).length,mine=POD&&PLAYER&&(POD.snoods||[]).some(s=>s.kind==='person'&&s.of===PLAYER.id);
   $('startPod').hidden=!!POD;$('startPod').textContent=AUTH?'Start a pod':'Sign in';
-  $('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
+  // what to make next: themselves first, then enough snoods to replace the stand-ins
+  const left=POD&&POD.theme!=='lavender'?Math.max(0,8-real):0,others=POD&&PLAYER?(POD.players||[]).filter(p=>p.id!==PLAYER.id&&(p.mine||p.consent)):[];
+  const mk=!!POD&&!!PLAYER&&(!mine||left>0);$('mkrow').hidden=!mk;
+  if(mk){$('mkNote').textContent=!mine?'You’re not in the game yet! Make your snood:':left+' stand-in'+(left>1?'s':'')+' left. Make snoods to replace '+(left>1?'them':'it')+':';
+    document.querySelector('[data-mk=me]').hidden=!!mine;document.querySelector('[data-mk=other]').hidden=!others.length}
+  $('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD||(mk&&!!b.closest('.ov')));
   $('go').classList.toggle('ghost',!POD);
   $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Stand-ins';
   $('castNote').textContent=POD?(real<8&&POD.theme!=='lavender'?'Stand-ins hold the spots until the pod has 8 snoods of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
   if(state==='menu'){
     $('ovT').textContent=POD?POD.name:'Snoods with Friends';
     $('ovP').textContent=!POD?(AUTH?'Start a pod, or open an invite someone sent you.':'Turn your people into snoods. Start a pod, invite your family or friends, and fight for the high score.')
-      :!mine?'Playing as '+PLAYER.nick+'. Make your snood so everyone can pop you!'
+      :!mine?'Playing as '+PLAYER.nick+'.'
       :'Playing as '+PLAYER.nick+'. Drag to aim, let go to launch.';
     $('go').textContent=POD?'Play':'Just play';
   }
@@ -112,7 +117,7 @@ $('ks-f').addEventListener('submit',async e=>{e.preventDefault();const nick=$('k
     PLAYER=kid;lsSet(PLAYER_KEY,kid.id);try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}
     const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
     $('kidset').hidden=true;
-    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod. Make a snood!');return}catch(err){}}
+    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod.');promptMine();return}catch(err){}}
     choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! Start a pod or make a snood.')}
   catch(err){$('ks-msg').textContent=err.message}finally{b.disabled=false}});
 (function(){const s=$('si-year'),y=new Date().getFullYear();for(let i=y;i>=y-100;i--){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}})();
@@ -232,7 +237,7 @@ function inviteCard(inv){
     btn('Join','',async()=>{const pick=rows.filter(r=>r.j.checked);if(!pick.length){$('ac-msg').textContent='Tick who’s joining.';return}
       try{const code=await rpc('swf_accept_invite',{p_token:inv.token,p_players:pick.map(r=>r.p.id),p_consent:pick.map(r=>r.k.checked)});track('join','');
         await loadMe();if(!pick.some(r=>r.p.id===PLAYER.id)){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
-        toast('You’re in! Make your snood, or an animal or alien.')}catch(e){$('ac-msg').textContent=e.message}}));
+        toast('You’re in!');promptMine()}catch(e){$('ac-msg').textContent=e.message}}));
   c.appendChild(bs);return c;
 }
 function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
@@ -296,7 +301,7 @@ function ppRender(){
         why.append(el('span','ed-small','What’s wrong?'),btn('Mean or gross','ghost',send('mean')),btn('It’s me and I didn’t say OK','ghost',send('notok')),btn('Something else','ghost',send('other')));
         row.appendChild(btn('Report','ghost',()=>{why.hidden=!why.hidden}));sb.append(row,why)}});
     (POD.waiting||[]).forEach(w=>sb.appendChild(el('p','ed-small','Your snood of '+w.name+' is waiting for their OK.')));
-    $('pp-delete').hidden=!POD.host_mine;
+    $('pp-delete').hidden=!POD.host_mine;$('pp-ren').hidden=!POD.host_mine||!$('pp-renf').hidden;
   }
   const list=$('pp-list');list.textContent='';const mine=PLAYER?PLAYER.pods.filter(p=>!POD||p.code!==POD.code):[];
   $('pp-otherwrap').hidden=!mine.length;
@@ -306,7 +311,7 @@ $('pp-new').addEventListener('submit',e=>{e.preventDefault();newPod()});
 async function newPod(){const name=$('pp-newname').value.trim();if(!name){$('pp-newname').focus();return}
   const b=$('pp-new').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
   try{const code=await rpc('swf_create_pod',{p_name:name,p_theme:$('pp-theme').value,p_player:PLAYER.id});track('pod','');$('pp-newname').value='';
-    await loadMe();if(await openPod(code)){toast('Pod started! Invite your people, and make some snoods.');ppRender()}}
+    await loadMe();if(await openPod(code)){$('pp').hidden=true;toast('Pod started! Make your snood, then invite your people.');promptMine()}}
   catch(err){$('pp-msg').textContent=err.message}b.disabled=false}
 $('pp-inv').addEventListener('submit',e=>{e.preventDefault();sendInvite()});
 async function sendInvite(){const email=$('pp-email').value.trim();if(!email)return;
@@ -321,6 +326,9 @@ twoTap($('pp-leave'),'Tap again to leave',(async()=>{try{await rpc('swf_leave_po
   POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('You left the pod.')}catch(e){$('pp-msg').textContent=e.message}}));
 twoTap($('pp-delete'),'Tap again: delete it all',(async()=>{try{await rpc('swf_delete_pod',{p_code:POD.code});POD=null;setHash('');await loadMe();applyPod();$('pp').hidden=true;toast('Pod deleted.')}catch(e){$('pp-msg').textContent=e.message}}));
 $('pp-close').addEventListener('click',()=>$('pp').hidden=true);
+$('pp-ren').addEventListener('click',()=>{$('pp-rename').value=POD.name;$('pp-renf').hidden=false;$('pp-ren').hidden=true;$('pp-rename').focus()});
+$('pp-renf').addEventListener('submit',async e=>{e.preventDefault();const n=$('pp-rename').value.trim();if(!n)return;
+  try{await rpc('swf_rename_pod',{p_code:POD.code,p_name:n});$('pp-renf').hidden=true;await loadMe();await reloadPod();ppRender();toast('Renamed to '+n+'.')}catch(err){$('pp-msg').textContent=err.message}});
 $('podChip').addEventListener('click',ppOpen);
 $('startPod').addEventListener('click',()=>{if(!AUTH){siOpen();return}if(!PLAYER){acOpen();return}ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
 $('invite').addEventListener('click',()=>{ppOpen();setTimeout(()=>{$('pp-email').scrollIntoView({block:'center'});$('pp-email').focus()},50)});

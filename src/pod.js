@@ -124,7 +124,7 @@ $('si-kidf').addEventListener('submit',async e=>{e.preventDefault();const email=
       if(!r.ok)p.passed=false;else p.passed=true}  // already passed on (e.g. tapping Send again) is fine: still send the link
     await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});track('agegate_grownup','');
     $('si-email').value=email;$('si-to').textContent=email;siShow('si-2');
-    $('si-msg').textContent='Sent! Ask your grown-up to open the email and tap the link, on this device is easiest.'}
+    $('si-msg').textContent='Sent! Ask them to type the code from the email here, or open the email on this device.'}
   catch(err){$('si-msg').textContent=err.message}finally{b.disabled=false}});
 $('si-close').addEventListener('click',()=>$('signin').hidden=true);
 
@@ -170,7 +170,7 @@ function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
 function btn(txt,cls,fn){const b=el('button',cls,txt);b.type='button';if(fn)b.addEventListener('click',fn);return b}
 function toonCanvas(t,sz=64){const c=el('canvas');c.width=c.height=sz;c.style.width=c.style.height=Math.round(sz*.75)+'px';drawToon(c.getContext('2d'),sz/2,sz/2+2,sz*.78,t);return c}
 function acRender(){
-  const first=!!ME&&!(ME.players||[]).length;$('ac-first').hidden=!first;$('ac-main').hidden=first||!ME;$('ac-h').textContent=first?'Welcome':'Players';
+  const first=!!ME&&!(ME.players||[]).length;$('ac-first').hidden=!first;$('ac-main').hidden=first||!ME;$('ac-h').textContent=first?'Welcome':'Your account';$('ac-who').hidden=(ME&&ME.players||[]).length<2;
   if(!ME||first)return;
   $('ac-email').textContent='Signed in as '+ME.email+'.';
   // inbox: invites, then snoods waiting for my OK
@@ -203,7 +203,7 @@ function acRender(){
 }
 function inviteCard(inv){
   const c=el('div','card');c.appendChild(el('p',null,inv.from+' invited you to the pod “'+inv.pod+'”. Who’s joining?'));
-  if(inv.for_kid&&!(ME.players||[]).some(p=>p.kid))c.appendChild(el('p','ed-small','Your kid passed this invite to you. Add them under “Add a kid” below, then tick them here.'));
+  if(inv.for_kid&&!(ME.players||[]).some(p=>p.kid))c.appendChild(el('p','ed-small','Your kid passed this invite to you. Open “Add a kid to your account” below, add them, then tick them here.'));
   const rows=(ME.players||[]).map(p=>{const j=el('input');j.type='checkbox';j.checked=!p.kid;const k=el('input');k.type='checkbox';
     const l1=el('label');l1.append(j,document.createTextNode(p.nick+' joins'));
     const l2=el('label');l2.style.marginLeft='26px';l2.style.fontSize='13px';l2.append(k,document.createTextNode('OK for people in this pod to make snoods of '+(p.kid?p.nick:'me')+'. You’ll approve each one.'));
@@ -219,7 +219,8 @@ function inviteCard(inv){
 function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
   const code=lsGet(PODK(id),null)||(p.pods[0]&&p.pods[0].code);if(code)openPod(code);else{POD=null;setHash('');applyPod()}if(!quiet)toast('Now playing as '+p.nick)}
 $('ac-firstf').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-firstnick').value.trim();if(!n)return;
-  try{await rpc('swf_add_player',{p_nick:n,p_kid:false});await afterSignIn();acOpen()}catch(err){$('ac-msg').textContent=err.message}});
+  try{await rpc('swf_add_player',{p_nick:n,p_kid:false});await afterSignIn();
+    if(ME&&(ME.invites||[]).length)acOpen();else{$('acct').hidden=true;toast('Welcome, '+n+'! Start a pod and invite your people.')}}catch(err){$('ac-msg').textContent=err.message}});
 $('ac-kid').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-kidnick').value.trim();if(!n)return;
   try{await rpc('swf_add_player',{p_nick:n,p_kid:true});$('ac-kidnick').value='';await loadMe();toast(n+' added. Invites to your email can include them.')}catch(err){$('ac-msg').textContent=err.message}});
 $('ac-out').addEventListener('click',async()=>{try{if(AUTH)await authCall('logout',{},AUTH.at)}catch(e){}$('acct').hidden=true;signedOut();setHash('');toast('Signed out.')});

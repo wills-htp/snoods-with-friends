@@ -217,8 +217,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <p>Accounts are for grown-ups. Kids play as players on a grown-up's account, with just a nickname.</p>
 <p class="ed-msg" id="si-msg"></p>
 <form id="si-0"><label>What year were you born?<select id="si-year" aria-label="Year you were born"><option value="">Pick a year</option></select></label><div class="ed-btns"><button type="submit">Next</button></div></form>
-<div id="si-kid" hidden><p class="ed-tip">You’ll need a grown-up for this part! Type your grown-up’s email and we’ll send them a link. They can add you as a player with just a nickname.</p>
-<form class="pp-form" id="si-kidf" style="display:flex;gap:8px"><input type="email" id="si-gemail" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Grown-up’s email" aria-label="Grown-up’s email"><button type="submit">Send</button></form>
+<div id="si-kid" hidden><p class="ed-tip">You need your parent’s or caretaker’s permission to play. Type their email and we’ll send them a sign-in code. They can add you as a player with just a nickname.</p>
+<form class="pp-form" id="si-kidf" style="display:flex;gap:8px"><input type="email" id="si-gemail" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Parent’s or caretaker’s email" aria-label="Parent’s or caretaker’s email"><button type="submit">Send</button></form>
 <p class="ed-small" id="si-kidinv" hidden>Your invite will go to them too.</p></div>
 <form id="si-1" hidden class="pp-form" style="display:flex;gap:8px"><input type="email" id="si-email" placeholder="Your email" aria-label="Your email" autocomplete="email"><button type="submit">Email me a code</button></form>
 <form id="si-2" hidden><p>We emailed a code to <b id="si-to"></b>. Type it here, or tap the link in the email.</p><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="si-code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Code from the email"><button type="submit">Sign in</button></div>
@@ -231,10 +231,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="ac-first" hidden><p>Welcome! What should everyone call you? A first name or nickname is best.</p><form class="pp-form" id="ac-firstf" style="display:flex;gap:8px"><input type="text" id="ac-firstnick" maxlength="16" placeholder="Your nickname" aria-label="Your nickname"><button type="submit">Save</button></form></div>
 <div id="ac-main">
 <div id="ac-inbox"></div>
-<h4>Who's playing?</h4><div id="ac-players"></div>
+<div id="ac-who"><h4>Who's playing?</h4><div id="ac-players"></div></div>
 <div id="ac-family"></div>
-<h4>Add a kid</h4><p class="ed-small" style="margin:0 0 6px">Kids get a nickname only: no email, no account of their own. You approve snoods of them.</p>
-<form class="pp-form" id="ac-kid" style="display:flex;gap:8px"><input type="text" id="ac-kidnick" maxlength="16" placeholder="Kid's nickname" aria-label="Kid's nickname"><button type="submit">Add</button></form>
+<details class="ed-more" style="margin-top:12px"><summary>Add a kid to your account</summary><p class="ed-small" style="margin:6px 0">Kids under 13 play on a grown-up’s account with just a nickname: no email, no account of their own. You approve snoods of them.</p>
+<form class="pp-form" id="ac-kid" style="display:flex;gap:8px"><input type="text" id="ac-kidnick" maxlength="16" placeholder="Kid's nickname" aria-label="Kid's nickname"><button type="submit">Add</button></form></details>
 <p class="ed-small" id="ac-email"></p>
 <div class="ed-btns"><button type="button" class="ghost" id="ac-out">Sign out</button><button type="button" class="ghost" id="ac-delete">Delete my account</button></div>
 <p class="ed-small">Deleting your account removes you, your kids' players, their snoods and scores, and snoods anyone made of them. Pods you host pass to someone else in them.</p>

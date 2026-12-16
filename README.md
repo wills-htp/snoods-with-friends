@@ -9,6 +9,9 @@ Play it at **https://wills-htp.github.io/snoods-with-friends/** (GitHub Pages), 
 - **Pods are private and invite-only.** Start one, then invite people by their grown-up's email. If they already play, the invite waits in their account; if not, you send them the invite link, which only works for that email. The grown-up picks which of their players join.
 - **Snoods of people need their OK.** A person snood has to be of a player in the pod, picked from the list (not a typed name). That player must have said OK to snoods of them, and each snood waits for their account to approve it. Snoods of yourself, or of your own kids, go straight in. Animal and alien snoods go straight in (their designer has no human parts).
 - Every snood shows who made it. Whoever it's of can hide it, or turn off their OK, which removes every snood of them someone else made. The host can remove anything or delete the pod.
+- **Reports:** any player can report a snood (mean or gross, it's of me without my OK, something else). It's hidden at once and goes to the host, who puts it back or removes it.
+- **Family view:** a grown-up sees every pod their players are in (with the OK-for-snoods switch), every snood their players made and every snood of them, and can remove any of it.
+- **Parent check:** when a kid player is playing, grown-up things (the account panel, approvals, invites, OK switches, starting, leaving or deleting a pod) ask a times-table question in words first.
 - **Stand-ins:** every pod starts full of animals, aliens or a mix. Each snood replaces one.
 - **Make a snood** from a photo (the photo never leaves the phone) or from scratch: a person, an animal or an alien.
 - **Lavender Boys:** the admin (set in `pods.sql`) can start a pod with the theme "The Lavender crew": the original crew, Gilles and the roof messages, plus the old Lavender-Snood high scores.

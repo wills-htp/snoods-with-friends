@@ -100,6 +100,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .card{background:#fff;border:2px solid #e3d8fb;border-radius:14px;padding:10px 12px;margin:8px 0}
 .card .ed-btns{margin-top:8px}.card label{display:flex;gap:8px;align-items:center;font-size:15px;margin:4px 0}
 .card canvas{float:left;margin-right:10px}.card::after{content:'';display:block;clear:both}
+.ed-row .tag{flex:none}.tag.wait{background:#fff3c4}.tag.bad{background:#ffd9e6}
+.fam{border-top:2px solid #eee6ff;margin-top:12px;padding-top:6px}.fam h5{margin:8px 0 2px;font-size:14px;opacity:.8}
+.reasons{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px 58px}.reasons button{min-height:36px;font-size:13px;padding:0 12px}
 .tag{font-size:12px;background:#eee6ff;border-radius:8px;padding:1px 7px;margin-left:4px;white-space:nowrap}
 .ed-row .who{flex:1;line-height:1.25}.ed-row .who small{display:block;opacity:.7;font-size:12px}
 .ov{padding-top:56px}
@@ -216,12 +219,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="ac-main">
 <div id="ac-inbox"></div>
 <h4>Who's playing?</h4><div id="ac-players"></div>
+<div id="ac-family"></div>
 <h4>Add a kid</h4><p class="ed-small" style="margin:0 0 6px">Kids get a nickname only: no email, no account of their own. You approve snoods of them.</p>
 <form class="pp-form" id="ac-kid" style="display:flex;gap:8px"><input type="text" id="ac-kidnick" maxlength="16" placeholder="Kid's nickname" aria-label="Kid's nickname"><button type="submit">Add</button></form>
 <p class="ed-small" id="ac-email"></p>
 <div class="ed-btns"><button type="button" class="ghost" id="ac-out">Sign out</button><button type="button" class="ghost" id="ac-delete">Delete my account</button></div>
 <p class="ed-small">Deleting your account removes you, your kids' players, their snoods and scores, and snoods anyone made of them. Pods you host pass to someone else in them.</p>
 </div></div></div>
+<div class="ed" id="gate" hidden><div class="panel">
+<div class="ed-head"><h3>Grown-ups only</h3><button type="button" class="ghost" id="gate-close">Close</button></div>
+<p>This part is for grown-ups. To keep going, answer this:</p>
+<p class="ed-tip" id="gate-q"></p>
+<p class="ed-msg" id="gate-msg"></p>
+<form class="pp-form" id="gate-f" style="display:flex;gap:8px"><input type="text" id="gate-a" inputmode="numeric" autocomplete="off" placeholder="Answer in numbers" aria-label="Answer"><button type="submit">OK</button></form>
+</div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 {

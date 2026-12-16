@@ -10,6 +10,7 @@
 -- * Snoods of animals and aliens go straight in. A snood of a person must be of a player in the pod,
 --   who has said OK to snoods of them, and it waits for that player's account to approve it.
 --   Snoods you make of yourself, or of your own kids, go straight in.
+-- * Any player can report a snood: it's hidden at once and the pod's host keeps or removes it.
 -- * Photos are never uploaded. Only cartoon recipes.
 -- Tables can't be read directly (no policies): everything goes through the functions below,
 -- which check auth.uid(). Signed-out visitors can't call any of them.
@@ -64,6 +65,12 @@ create table if not exists public.swf_snoods (
   created_at timestamptz not null default now()
 );
 create index if not exists swf_snoods_pod on public.swf_snoods(pod);
+-- reports: a reported snood is hidden from the game until the pod's host puts it back or removes it
+alter table public.swf_snoods add column if not exists reported_by uuid references public.swf_players(id) on delete set null;
+alter table public.swf_snoods add column if not exists report_reason text;
+alter table public.swf_snoods add column if not exists reported_at timestamptz;
+alter table public.swf_snoods drop constraint if exists swf_snoods_status_check;
+alter table public.swf_snoods add constraint swf_snoods_status_check check (status in ('live', 'pending', 'reported'));
 
 create table if not exists public.swf_scores (
   id bigint generated always as identity primary key,
@@ -135,7 +142,12 @@ create or replace function public.swf_me() returns json language sql stable secu
         where i.status = 'pending' and lower(i.email) = lower(auth.email())), '[]'::json),
     'approvals', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'of', o.nick, 'by', coalesce(m.nick, 'Someone'), 'toon', s.toon) order by s.created_at)
         from swf_snoods s join swf_players o on o.id = s.of_player join swf_pods d on d.code = s.pod left join swf_players m on m.id = s.made_by
-        where s.status = 'pending' and o.account = auth.uid()), '[]'::json)
+        where s.status = 'pending' and o.account = auth.uid()), '[]'::json),
+    'reports', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'name', s.name, 'kind', s.kind, 'by', coalesce(m.nick, 'someone who left'),
+          'reporter', coalesce(r.nick, 'Someone'), 'reason', s.report_reason, 'toon', s.toon) order by s.reported_at)
+        from swf_snoods s join swf_pods d on d.code = s.pod join swf_players h on h.id = d.host
+        left join swf_players m on m.id = s.made_by left join swf_players r on r.id = s.reported_by
+        where s.status = 'reported' and h.account = auth.uid()), '[]'::json)
   ) where auth.uid() is not null;
 $$;
 
@@ -343,6 +355,44 @@ begin
   delete from swf_snoods where id = p_id;
 end $$;
 
+-- any player can report a live snood: it's hidden right away and goes to the host
+create or replace function public.swf_report_snood(p_id bigint, p_player uuid, p_reason text) returns void language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  select pod into c from swf_snoods where id = p_id and status = 'live';
+  if not found then raise exception 'That snood is already gone'; end if;
+  if not swf_in(c, p_player) then raise exception 'Not in that pod'; end if;
+  if (select count(*) from swf_snoods s join swf_players r on r.id = s.reported_by where r.account = auth.uid() and s.reported_at > now() - interval '1 day') >= 20 then
+    raise exception 'That''s a lot of reports for one day. Talk to the pod''s host.';
+  end if;
+  update swf_snoods set status = 'reported', reported_by = p_player, report_reason = left(coalesce(p_reason, 'other'), 20), reported_at = now() where id = p_id;
+end $$;
+
+-- the host keeps (puts back) or removes a reported snood
+create or replace function public.swf_resolve_report(p_id bigint, p_keep boolean) returns void language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  select pod into c from swf_snoods where id = p_id and status = 'reported';
+  if not found then raise exception 'Nothing to check'; end if;
+  if not swf_host_mine(c) then raise exception 'Only the pod''s host can decide'; end if;
+  if p_keep then update swf_snoods set status = 'live', reported_by = null, report_reason = null, reported_at = null where id = p_id;
+  else delete from swf_snoods where id = p_id; end if;
+end $$;
+
+-- the grown-up's view of their family: for each player, their pods (with the OK-for-snoods setting),
+-- every snood they made and every snood of them, in any status
+create or replace function public.swf_family() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', p.id, 'nick', p.nick, 'kid', p.is_kid,
+    'pods', coalesce((select json_agg(json_build_object('code', d.code, 'name', d.name, 'consent', pp.consent) order by pp.joined_at)
+        from swf_pod_players pp join swf_pods d on d.code = pp.pod where pp.player = p.id), '[]'::json),
+    'made', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'name', s.name, 'kind', s.kind, 'status', s.status, 'toon', s.toon) order by s.created_at desc)
+        from swf_snoods s join swf_pods d on d.code = s.pod where s.made_by = p.id), '[]'::json),
+    'of', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'by', coalesce(m.nick, 'someone who left'), 'status', s.status, 'toon', s.toon) order by s.created_at desc)
+        from swf_snoods s join swf_pods d on d.code = s.pod left join swf_players m on m.id = s.made_by where s.of_player = p.id), '[]'::json)
+  ) order by p.is_kid, p.created_at), '[]'::json)
+  from swf_players p where p.account = auth.uid();
+$$;
+
 -- ---------- scores ----------
 create or replace function public.swf_add_score(p_code text, p_player uuid, p_score int, p_level int) returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -362,7 +412,8 @@ do $$ declare f text; begin
                            'swf_create_pod(text,text,uuid)', 'swf_get_pod(text,uuid)', 'swf_leave_pod(text,uuid)', 'swf_delete_pod(text)',
                            'swf_set_consent(text,uuid,boolean)', 'swf_invite(text,uuid,text)', 'swf_invite_info(text)',
                            'swf_accept_invite(text,uuid[],boolean[])', 'swf_decline_invite(text)', 'swf_add_snood(text,uuid,text,uuid,text,jsonb)',
-                           'swf_review_snood(bigint,boolean)', 'swf_remove_snood(bigint)', 'swf_add_score(text,uuid,int,int)'] loop
+                           'swf_review_snood(bigint,boolean)', 'swf_remove_snood(bigint)', 'swf_add_score(text,uuid,int,int)',
+                           'swf_report_snood(bigint,uuid,text)', 'swf_resolve_report(bigint,boolean)', 'swf_family()'] loop
     execute 'revoke all on function public.' || f || ' from public, anon';
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;

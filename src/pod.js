@@ -53,17 +53,20 @@ function applyPod(){
 function inboxCount(){return ME?(ME.invites||[]).length+(ME.approvals||[]).length+(ME.reports||[]).length:0}
 
 // ---------- parent check: when a kid is playing, grown-up things need an answer a young kid won't know ----------
-const WORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
-let GATE=null,gateOK=0;
+// The grown-up types the email this account signs in with. Three wrong tries locks it for 5 minutes.
+let GATE=null,gateOK=0,gateBad=0,gateLock=0;
 function gate(fn){
-  if(!PLAYER||!PLAYER.kid||Date.now()-gateOK<120000)return fn();
-  const a=6+Math.floor(Math.random()*7),b=6+Math.floor(Math.random()*7);GATE={ans:a*b,fn};
-  $('gate-q').textContent='What is '+WORDS[a]+' times '+WORDS[b]+'?';$('gate-a').value='';$('gate-msg').textContent='';$('gate').hidden=false;
+  if(!PLAYER||!PLAYER.kid||!ME||Date.now()-gateOK<120000)return fn();
+  GATE={fn};$('gate-a').value='';$('gate-msg').textContent='';gateLockUI();$('gate').hidden=false;
   setTimeout(()=>{try{$('gate-a').focus()}catch(e){}},50);
 }
-$('gate-f').addEventListener('submit',e=>{e.preventDefault();if(!GATE)return;
-  if(parseInt($('gate-a').value,10)===GATE.ans){const f=GATE.fn;GATE=null;gateOK=Date.now();$('gate').hidden=true;f()}
-  else{$('gate-msg').textContent='Not quite. Ask a grown-up!';const fn=GATE.fn;GATE=null;gateOK=0;setTimeout(()=>gate(fn),900)}});
+function gateLockUI(){const left=gateLock-Date.now(),b=$('gate-f').querySelector('button');
+  if(left>0){$('gate-msg').textContent='Too many tries. Ask a grown-up, or try again in '+Math.ceil(left/60000)+' min.';$('gate-a').disabled=b.disabled=true}
+  else{$('gate-a').disabled=b.disabled=false}}
+$('gate-f').addEventListener('submit',e=>{e.preventDefault();if(!GATE||Date.now()<gateLock)return;
+  if($('gate-a').value.trim().toLowerCase()===String(ME.email||'').toLowerCase()){const f=GATE.fn;GATE=null;gateOK=Date.now();gateBad=0;$('gate').hidden=true;f()}
+  else{gateOK=0;gateBad++;$('gate-a').value='';
+    if(gateBad>=3){gateBad=0;gateLock=Date.now()+300000;gateLockUI()}else $('gate-msg').textContent='That’s not it. Ask a grown-up!'}});
 $('gate-close').addEventListener('click',()=>{GATE=null;$('gate').hidden=true});
 function chips(){
   $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';$('podChip').hidden=!PLAYER;
@@ -90,7 +93,18 @@ function podUI(){
 }
 
 // ---------- signing in ----------
-function siOpen(){$('signin').hidden=false;$('si-msg').textContent='';$('si-1').hidden=false;$('si-2').hidden=true;setTimeout(()=>{try{$('si-email').focus()}catch(e){}},50)}
+// Neutral age question: nothing hints at the answer that lets you in. Under 13 can't make an account;
+// this device remembers that for a day so picking another year doesn't work. The year itself is never stored or sent.
+const AGE_KEY='swf-u13';
+(function(){const s=$('si-year'),y=new Date().getFullYear();for(let i=y;i>=y-100;i--){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}})();
+function siShow(step){['si-0','si-kid','si-1','si-2'].forEach(id=>$(id).hidden=id!==step)}
+function siOpen(){$('signin').hidden=false;$('si-msg').textContent='';
+  const u=lsGet(AGE_KEY,0);
+  if(u&&Date.now()-u<864e5){siShow('si-kid');return}
+  $('si-year').value='';siShow('si-0')}
+$('si-0').addEventListener('submit',e=>{e.preventDefault();const y=parseInt($('si-year').value,10);if(!y)return;
+  if(new Date().getFullYear()-y<13){try{localStorage.setItem(AGE_KEY,JSON.stringify(Date.now()))}catch(e){}track('agegate','');siShow('si-kid');return}
+  siShow('si-1');setTimeout(()=>{try{$('si-email').focus()}catch(e){}},50)});
 $('si-1').addEventListener('submit',async e=>{e.preventDefault();const email=$('si-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('si-msg').textContent='That doesn’t look like an email address.';return}
   const b=$('si-1').querySelector('button');b.disabled=true;$('si-msg').textContent='';
   try{await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});$('si-to').textContent=email;$('si-1').hidden=true;$('si-2').hidden=false;setTimeout(()=>$('si-code').focus(),50)}
@@ -99,7 +113,7 @@ $('si-2').addEventListener('submit',async e=>{e.preventDefault();const code=$('s
   const b=$('si-2').querySelector('button[type=submit]');b.disabled=true;$('si-msg').textContent='';
   try{setAuth(await authCall('verify',{type:'email',email:$('si-email').value.trim(),token:code}));$('signin').hidden=true;$('si-code').value='';track('signin','');await afterSignIn()}
   catch(err){$('si-msg').textContent=/expired|invalid/i.test(err.message)?'That code didn’t work. Check it, or get a new one.':err.message}b.disabled=false});
-$('si-back').addEventListener('click',()=>{$('si-1').hidden=false;$('si-2').hidden=true});
+$('si-back').addEventListener('click',()=>siShow('si-1'));
 $('si-close').addEventListener('click',()=>$('signin').hidden=true);
 
 async function loadMe(){

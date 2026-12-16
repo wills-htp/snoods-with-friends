@@ -210,7 +210,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed-head"><h3>Sign in</h3><button type="button" class="ghost" id="si-close">Close</button></div>
 <p>Accounts are for grown-ups. Kids play as players on a grown-up's account, with just a nickname.</p>
 <p class="ed-msg" id="si-msg"></p>
-<form id="si-1" class="pp-form" style="display:flex;gap:8px"><input type="email" id="si-email" placeholder="Your email" aria-label="Your email" autocomplete="email"><button type="submit">Email me a code</button></form>
+<form id="si-0"><label>What year were you born?<select id="si-year" aria-label="Year you were born"><option value="">Pick a year</option></select></label><div class="ed-btns"><button type="submit">Next</button></div></form>
+<div id="si-kid" hidden><p class="ed-tip">Ask a grown-up to sign in! They can add you as a player with just a nickname, and then you can make snoods and play in pods.</p></div>
+<form id="si-1" hidden class="pp-form" style="display:flex;gap:8px"><input type="email" id="si-email" placeholder="Your email" aria-label="Your email" autocomplete="email"><button type="submit">Email me a code</button></form>
 <form id="si-2" hidden><p>We emailed a code to <b id="si-to"></b>. Type it here, or tap the link in the email.</p><div class="pp-form" style="display:flex;gap:8px"><input type="text" id="si-code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code" aria-label="Code from the email"><button type="submit">Sign in</button></div>
 <div class="ed-btns"><button type="button" class="ghost" id="si-back">Different email</button></div></form>
 <p class="ed-small">No passwords. We only use your email to sign you in and to get pod invites to you. <a href="privacy.html" target="_blank">Privacy</a></p>
@@ -231,10 +233,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div></div></div>
 <div class="ed" id="gate" hidden><div class="panel">
 <div class="ed-head"><h3>Grown-ups only</h3><button type="button" class="ghost" id="gate-close">Close</button></div>
-<p>This part is for grown-ups. To keep going, answer this:</p>
-<p class="ed-tip" id="gate-q"></p>
+<p>This part is for grown-ups. To keep going, type the email address this account signs in with.</p>
 <p class="ed-msg" id="gate-msg"></p>
-<form class="pp-form" id="gate-f" style="display:flex;gap:8px"><input type="text" id="gate-a" inputmode="numeric" autocomplete="off" placeholder="Answer in numbers" aria-label="Answer"><button type="submit">OK</button></form>
+<form class="pp-form" id="gate-f" style="display:flex;gap:8px"><input type="email" id="gate-a" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Grown-up’s email" aria-label="Grown-up’s email"><button type="submit">OK</button></form>
 </div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>

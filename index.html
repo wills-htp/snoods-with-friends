@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lavender Boys and Friends Play Snood</title>
+<title>Snoods with Friends</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@500;700&family=Shrikhand&display=swap" rel="stylesheet">
 <style>
-/* VOICE: cute, summery, a little trippy
+/* Snoods with Friends: pods are groups (family, friend crews) with their own snoods and score board.
+   VOICE: cute, summery, a little trippy
    IDEA: a groovy lavender summer-camp arcade toy
    PICTURE: the playfield, with slow swirling sun rays behind the crew
    COLOUR and TYPE: lavender fields, sunshine yellow, bubblegum pink, sky blue; Shrikhand title, Fredoka text
@@ -93,29 +94,45 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pc canvas{position:static;width:48px;height:48px}
 .note{font-size:13px;opacity:.8;margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+.podchip{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);min-height:36px;padding:0 16px;font-size:15px;background:rgba(255,255,255,.22);color:#fff;box-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov{padding-top:56px}
+.ovbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ovbtns [hidden],#go[hidden],#startPod[hidden]{display:none}
+#go.ghost{background:rgba(255,255,255,.25);color:#fff}
+.tabs{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.tabs[hidden]{display:none}
+.tabs button{min-height:32px;font-size:13px;padding:0 12px;background:rgba(255,255,255,.18);box-shadow:none}
+.tabs button.on{background:#ffd96a;color:#2d1556}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:#2d1556;color:#fff;padding:10px 18px;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:calc(100vw - 32px);text-align:center}
+.toast[hidden]{display:none}
+.ed form.pp-form{display:flex;gap:8px}.ed form.pp-form input{flex:1}
+.ed form.pp-form button{min-height:44px;font-size:16px;padding:0 18px}
+.ed-row button+button{margin-left:-2px}
+#pp-link{flex:1;font-size:14px}
+.ed-msg{font-weight:700;color:#b0306f;min-height:0;margin:8px 0 0}.ed-msg:empty{display:none}
 </style></head><body>
 <div class="wrap">
 <div class="cab">
 <div class="danger"><span>Level <b id="lv">1</b></span><span>Score <b id="sc">0</b></span><div class="meter" aria-label="Danger"><i id="dm"></i></div></div>
 <div class="board" id="board"><canvas id="cv"></canvas>
-<div class="ov" id="ov"><h2 id="ovT">Lavender Boys and Friends Play Snood</h2><p id="ovP">Drag to aim, let go to launch. Match 3 or more of the same face to pop them. Anything left hanging falls off.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button id="go">Play</button><button class="soon" type="button" disabled aria-disabled="true">Add character <small>coming soon</small></button><div class="lb"><h3>Top scores</h3><ol id="lbList"></ol><small id="lbNote"></small></div></div>
+<div class="ov" id="ov"><button type="button" class="podchip" id="podChip">Pods</button><h2 id="ovT">Snoods with Friends</h2><p id="ovP">Turn your people into snoods.</p><form id="hsForm" hidden><label for="hsName">New top score! Enter your name</label><div class="hsrow"><input id="hsName" maxlength="16" autocomplete="nickname" enterkeyhint="done"><button type="submit">Save</button></div></form><button type="button" id="startPod" hidden>Start a pod</button><button id="go">Play</button><div class="ovbtns"><button class="addfriend" type="button" hidden>Make a snood</button><button class="ghost" id="invite" type="button" hidden>Invite people</button></div><div class="lb"><h3>Top scores</h3><div class="tabs" id="lbTabs" hidden><button type="button" data-t="all" class="on">All time</button><button type="button" data-t="week">This week</button></div><ol id="lbList"></ol><small id="lbNote"></small></div></div>
 </div>
 <div class="row"><button class="ghost" id="swap">Swap</button><button class="ghost" id="mus" aria-pressed="true">Music on</button><button class="ghost" id="restart">Restart</button></div>
 </div>
-<section class="cast"><h3>The pieces</h3><div class="pieces" id="cast"></div>
-<p class="note">Each level picks a random lineup, up to 8 faces at once. Specials join from level 2.</p></section>
+<section class="cast"><h3 id="castH">The pieces</h3><div class="pieces" id="cast"></div>
+<p class="note" id="castNote"></p><button class="addfriend" type="button" hidden>Make a snood</button></section>
 </div>
 <div class="ed" id="ed" hidden><div class="panel">
-<div class="ed-head"><h3>Add character</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
+<div class="ed-head"><h3>Make a snood</h3><button type="button" class="ghost" id="ed-close">Close</button></div>
 <div id="ed-photo">
-<p class="ed-tip">Works best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
+<p class="ed-msg" id="ed-msg"></p>
+<p class="ed-tip">Make yourself, or anyone in the pod. Works best with a good, clear photo of their face: looking at the camera, decent light, no sunglasses.</p>
 <div class="ed-drop" id="ed-drop" tabindex="0"><strong>Paste a photo here</strong><span>or</span><label class="pick">Choose photo<input type="file" id="ed-file" accept="image/*" hidden></label></div>
 <h4>Colors</h4>
 <div class="ed-grid">
 <label>Face color<select id="ed-face0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-face0" value="#ff6fb5" hidden></label>
 <label>Trim color<select id="ed-acc0m"><option value="auto">Game picks</option><option value="me">I'll choose</option></select><input type="color" id="ed-acc0" value="#ffffff" hidden></label>
 </div>
-<p class="ed-small">The photo stays on this phone and is only used to make the cartoon.</p>
+<p class="ed-small">The photo stays on this phone. Only the cartoon is shared with your pod.</p>
 </div>
 <div id="ed-tap" hidden><p id="ed-taphint" style="font-weight:700"></p><canvas id="ed-pic"></canvas><div class="ed-btns"><button type="button" class="ghost" id="ed-redo">Start taps over</button></div></div>
 <div id="ed-tune" hidden><canvas id="ed-prev" width="360" height="360"></canvas>
@@ -144,13 +161,27 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label id="ed-hatcrow">Hat color<input type="color" id="ed-hatc"></label>
 </div>
 </details>
-<div class="ed-btns"><button type="button" class="ghost" id="ed-back">Different photo</button><button type="button" id="ed-save">Save character</button></div></div>
-<div id="ed-listwrap" hidden><h4>Friends you've added</h4><div id="ed-list"></div></div>
+<div class="ed-btns"><button type="button" class="ghost" id="ed-back">Different photo</button><button type="button" id="ed-save">Add to pod</button></div></div>
 </div></div>
+<div class="ed" id="pp" hidden><div class="panel">
+<div class="ed-head"><h3>Pods</h3><button type="button" class="ghost" id="pp-close">Close</button></div>
+<p class="ed-small" style="margin-top:4px">A pod is your group: family, friends, the office. Everyone in it plays with the same snoods and shares a score board.</p>
+<p class="ed-msg" id="pp-msg"></p>
+<div id="pp-cur"><h4 id="pp-name"></h4>
+<div class="pp-form" style="display:flex;gap:8px"><input type="text" id="pp-link" readonly aria-label="Invite link"><button type="button" id="pp-copy">Copy link</button></div>
+<p class="ed-small" style="margin-top:4px">Anyone with this link can join. Send it to your people.</p>
+<h4>Snoods in this pod</h4><div id="pp-members"></div>
+<div class="ed-btns"><button type="button" class="ghost" id="pp-leave">Leave this pod on this phone</button></div></div>
+<div id="pp-otherwrap"><h4>Your other pods</h4><div id="pp-list"></div></div>
+<h4>Start a new pod</h4><form class="pp-form" id="pp-new"><input type="text" id="pp-newname" maxlength="40" placeholder="Like “The Smiths” or “Tuesday Crew”" aria-label="Pod name"><button type="submit">Start</button></form>
+<h4>Join a pod</h4><form class="pp-form" id="pp-join"><input type="text" id="pp-code" placeholder="Paste an invite link" aria-label="Invite link or code"><button type="submit">Join</button></form>
+</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
 <script>
 {
 const FACES=[];
-const TOONS=[
+// The Lavender Boys pod's built-in crew.
+const LAVENDER=[
  {name:'Will',color:'#3cc46a',face:'#3cc46a',accent:'#ffffff',shape:'oval',hair:'swept',hc:'#3b2d24',mouth:'flat',eyes:'calm',browW:6,brow:'#2e231c',nose:1.2},
  {name:'Ben',color:'#e8453c',face:'#e8453c',accent:'#2f6fe0',shape:'chisel',hair:'crop',hc:'#2a2420',facial:'stubble',fc:'#2a2420',mouth:'smirk',eyes:'calm',browW:6.5,brow:'#2a2420'},
  {name:'David',color:'#f5c518',face:'#f5c518',earc:'#f5c518',accent:'#2456c8',shape:'oval',hat:'cap',hatc:'#12284b',brimc:'#f2b51f',hatband:true,hair:'side',hc:'#6b4a2e',mouth:'grin',eyes:'happy',browW:5,brow:'#6b4a2e'},
@@ -172,6 +203,19 @@ const TOONS=[
  {name:'Sam',color:'#f5d31f',face:'#f5d31f',accent:'#1a1a1d',shape:'oval',hat:'cap',hatc:'#2e3236',hair:'side',hc:'#4a3a2e',facial:'mustache',fc:'#5a4636',mouth:'smile',eyes:'calm',browW:5,brow:'#3a2a20'},
  {name:'Andros',color:'#2f6fe0',face:'#2f6fe0',accent:'#ff8a1f',shape:'oval',hair:'tightcurl',hc:'#1a1412',facial:'beard',fc:'#1a1412',mouth:'smirk',eyes:'calm',browW:6,brow:'#1a1412'},
 ];
+// Sample snoods: not anybody, just filler so a small pod still has enough faces to play.
+const SAMPLES=[
+ {name:'Mochi',color:'#ff6fb5',face:'#ff6fb5',accent:'#ffffff',shape:'blob',hair:'bald',mouth:'grin',eyes:'happy',noBrow:true,filler:true},
+ {name:'Pickle',color:'#3fb34f',face:'#3fb34f',accent:'#ffffff',shape:'thin',hair:'tousled',hc:'#24521c',mouth:'tongue',eyes:'wide',browW:5,brow:'#24521c',filler:true},
+ {name:'Blueberry',color:'#2f7de1',face:'#2f7de1',accent:'#ffd96a',shape:'squircle',hat:'knit',hatc:'#ffd96a',mouth:'oh',eyes:'normal',browW:5,filler:true},
+ {name:'Zest',color:'#f5c518',face:'#f5c518',accent:'#2b2b30',shape:'egg',hair:'swept',hc:'#5b2a9e',glasses:'sun',mouth:'smirk',eyes:'normal',browW:5,brow:'#5b2a9e',filler:true},
+ {name:'Taffy',color:'#ff8a1f',face:'#ff8a1f',accent:'#ffffff',shape:'scallop',hair:'curly',hc:'#ffe17a',mouth:'smile',eyes:'happy',browW:5,brow:'#a8641a',filler:true},
+ {name:'Plum',color:'#8a5cf0',face:'#8a5cf0',accent:'#ffffff',shape:'bell',hair:'bowl',hc:'#2d1556',mouth:'toothy',eyes:'squint',browW:5,brow:'#2d1556',filler:true},
+ {name:'Cherry',color:'#e8453c',face:'#e8453c',accent:'#ffffff',shape:'octagon',hat:'beret',hatc:'#1d1d22',facial:'mustache',fc:'#1d1d22',mouth:'smile',eyes:'calm',browW:5,brow:'#1d1d22',filler:true},
+ {name:'Chrome',color:'#c3cad2',face:'#c3cad2',accent:'#2f7de1',pattern:'metal',shape:'chisel',hair:'buzz',hc:'#5d6b7a',glasses:'thick',mouth:'flat',eyes:'normal',browW:5,brow:'#5d6b7a',filler:true},
+];
+// The cast in play right now: the pod's snoods (set by pod.js).
+const TOONS=SAMPLES.slice();
 function toonPath(g,shape){
   g.beginPath();
   if(shape==='pill')g.roundRect(-31,-50,62,100,30);
@@ -436,8 +480,9 @@ const SUPABASE_KEY = "sb_publishable_0AX4Cpt47HFyswTlrrAnQQ_vUobXKEu";
 
 const COLORS=TOONS.map(t=>t.color);
 const NAMES=TOONS.map(t=>t.name);
-const SPECIAL={W:'Wildcard',T:'Stone',S:'Skull',G:'Gilles'};
-const SPECIAL_TIP={W:'Matches anything it touches',T:'Smashes its neighbors',S:'Can only be knocked loose',G:'Line of flight: tears a jagged path up through 5 to 10 guys'};
+const SPECIAL={W:'Wildcard',T:'Stone',S:'Skull',G:'Zapper'};
+const LAV={on:false};// Lavender Boys pod: Gilles and the crew's roof messages
+const SPECIAL_TIP={W:'Matches anything it touches',T:'Smashes its neighbors',S:'Can only be knocked loose',G:'Zaps a jagged path up through 5 to 10 pieces, any color'};
 const GILLES={name:'Gilles',color:'#ffd34d',face:'#ffd34d',pattern:'rainbow',accent:'#ffffff',shape:'oval',hair:'receding',hc:'#6f6b67',glasses:'rect',glassc:'#7a3f1e',lens:'rgba(214,150,110,.45)',mouth:'line',eyes:'normal',browW:4,brow:'#5a5652'};
 const COLS=10,R=20,W=400,RH=R*Math.sqrt(3),DMAX=8;
 let H=600,LY=H-34,DEAD=H-80,DAISIES=[];
@@ -468,7 +513,11 @@ function blob(g,x,y,fill){
 function shine(g,x,y){g.beginPath();g.ellipse(x-6,y-9,6,3.5,-.5,0,7);g.fillStyle='rgba(255,255,255,.55)';g.fill()}
 function drawPiece(g,x,y,k){
   if(k==='G'){
-    drawToon(g,x,y,R*1.95,GILLES);
+    if(LAV.on){drawToon(g,x,y,R*1.95,GILLES);return}
+    // Zapper: a sunny bubble with a lightning bolt
+    const zg=g.createRadialGradient(x-6,y-8,3,x,y,R);zg.addColorStop(0,'#fff6c2');zg.addColorStop(1,'#ffb32e');blob(g,x,y,zg);
+    g.beginPath();g.moveTo(x+3,y-15);g.lineTo(x-9,y+2);g.lineTo(x-1,y+2);g.lineTo(x-4,y+15);g.lineTo(x+9,y-3);g.lineTo(x+1,y-3);g.closePath();
+    g.fillStyle='#ff6fb5';g.fill();g.lineWidth=1.8;g.strokeStyle='#5b2a9e';g.stroke();shine(g,x,y);
     return;
   }
   if(k==='W'){
@@ -546,8 +595,17 @@ function grpOf(c){
   return hu<15||hu>=345?'red':hu<40?'orange':hu<70?'yellow':hu<165?'green':hu<250?'blue':hu<290?'purple':'pink';
 }
 function pickSpread(n){
+  // the pod's own snoods first; sample snoods only fill in when there aren't enough
+  const real=[...TOONS.keys()].filter(i=>!TOONS[i].filler),fill=[...TOONS.keys()].filter(i=>TOONS[i].filler);
+  if(real.length>=n||!fill.length)return spreadOf(real.length?real:fill,n);
+  // fillers in colors the pod's own snoods don't use, so nobody gets mixed up with a sample
+  const used=new Set(real.map(i=>grpOf(TOONS[i]))),fresh=fill.filter(i=>!used.has(grpOf(TOONS[i])));
+  const extra=spreadOf(fresh,n-real.length);if(extra.length<n-real.length)extra.push(...spreadOf(fill.filter(i=>!extra.includes(i)),n-real.length-extra.length));
+  return real.concat(extra);
+}
+function spreadOf(ids,n){
   // one guy from each color group in random order, then a second from each, so a level's guys look different
-  const fams={};[...COLORS.keys()].sort(()=>Math.random()-.5).forEach(i=>{(fams[grpOf(TOONS[i])]??=[]).push(i)});
+  const fams={};ids.slice().sort(()=>Math.random()-.5).forEach(i=>{(fams[grpOf(TOONS[i])]??=[]).push(i)});
   const groups=Object.values(fams).sort(()=>Math.random()-.5),out=[];
   for(let round=0;out.length<n;round++){let any=false;for(const g of groups){if(out.length<n&&g[round]!=null){out.push(g[round]);any=true}}if(!any)break}
   return out;
@@ -749,7 +807,7 @@ function draw(){
     for(const [w,c] of [[18,'rgba(255,230,120,.35)'],[10,'rgba(255,111,181,.6)'],[5,'#ffd34d'],[2.5,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=w*flick;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}
     ctx.restore()}}
   sparks.forEach(s=>{s.t+=1/40;s.x+=s.vx;s.y+=s.vy;ctx.globalAlpha=Math.max(0,1-s.t);ctx.fillStyle=s.t<.5?'#fff':'#ffd34d';ctx.beginPath();ctx.arc(s.x,s.y,3*(1-s.t)+1,0,7);ctx.fill()});ctx.globalAlpha=1;sparks=sparks.filter(s=>s.t<1);
-  if(state==='play'&&!shot&&cur==='G'&&annVer!==curVer){annVer=curVer;addFloat(W/2,LY-70,'Ligne de fuite!','#6a2fb0',32)}
+  if(state==='play'&&!shot&&cur==='G'&&annVer!==curVer){annVer=curVer;addFloat(W/2,LY-70,LAV.on?'Ligne de fuite!':'Zap!','#6a2fb0',32)}
   drawFloats();
 }
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -832,13 +890,15 @@ function cast(){
   });
 }
 Promise.all(Object.values(imgs).map(im=>im.decode?im.decode().catch(()=>{}):0)).then(()=>{for(const k in sprites)delete sprites[k];cast()});
-const LSK='lbpop-scores',LSN='lbpop-name';
+const LSK='swf-scores',LSN='swf-name';
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const LB={list:[],mine:[],shared:false,arcade:false,db:null,me:null,pending:0,lastAt:0};
+const LB={all:[],week:[],tab:'all',pending:0,lastKey:''};
 const SUPA=!!(SUPABASE_URL&&SUPABASE_KEY);
 // traffic log: one random id per device, sent to a write-only Supabase function (see traffic.sql)
-const SID=(()=>{try{let s=localStorage.getItem('lbpop-sid');if(!s){s=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);localStorage.setItem('lbpop-sid',s)}return s}catch(e){return 'nostore'}})();
+// also proves which snoods were made on this phone, so it's long and random
+const SID=(()=>{const mk=()=>{try{return [...crypto.getRandomValues(new Uint8Array(12))].map(v=>v.toString(16).padStart(2,'0')).join('')}catch(e){return Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}};
+  try{let s=localStorage.getItem('swf-sid');if(!s){s=mk();localStorage.setItem('swf-sid',s)}return s}catch(e){return mk()}})();
 function devInfo(){const u=navigator.userAgent;
   const os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac OS X/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'Other';
   const br=/Instagram/.test(u)?'Instagram app':/FBAN|FBAV|FB_IAB/.test(u)?'Facebook app':/Snapchat/.test(u)?'Snapchat':/CriOS|Chrome\//.test(u)&&!/Edg/.test(u)?'Chrome':/Edg/.test(u)?'Edge':/FxiOS|Firefox/.test(u)?'Firefox':/Safari/.test(u)?'Safari':'Browser';
@@ -851,17 +911,18 @@ function track(kind,detail){
 }
 const sbH=SUPABASE_KEY.startsWith('sb_')?{apikey:SUPABASE_KEY}:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY};
 function sortTrim(a){return a.filter(e=>e&&typeof e.score==='number'&&typeof e.name==='string').slice().sort((x,y)=>y.score-x.score).slice(0,10)}
-LB.list=sortTrim(lsGet(LSK,[]));
 function renderLB(){
-  const ol=$('lbList');ol.textContent='';
-  if(!LB.list.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';ol.appendChild(li)}
-  LB.list.forEach((e,i)=>{const li=document.createElement('li');if(e.at===LB.lastAt)li.className='me';
+  const ol=$('lbList');ol.textContent='';const list=LB.tab==='week'&&POD?LB.week:LB.all;
+  document.querySelectorAll('#lbTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===LB.tab));
+  if(!list.length){const li=document.createElement('li');li.className='empty';li.textContent=LB.tab==='week'&&POD?'Nobody yet this week. Go!':'No scores yet. Be the first!';ol.appendChild(li)}
+  list.forEach((e,i)=>{const li=document.createElement('li');if(e.name+'|'+e.score===LB.lastKey)li.className='me';
     const r=document.createElement('span');r.className='rk';r.textContent=(i+1)+'.';
     const n=document.createElement('span');n.className='nm';n.textContent=e.name;
     const s=document.createElement('b');s.textContent=String(e.score);li.append(r,n,s);ol.appendChild(li)});
-  $('lbNote').textContent=LB.arcade?'Arcade high scores: everyone, everywhere':'Saved on this phone';
+  $('lbNote').textContent=POD?(LB.tab==='week'?'Last 7 days in ':'Everyone in ')+POD.name:'Saved on this phone';
 }
-function qualifies(sc){return sc>0&&(LB.list.length<10||sc>LB.list[LB.list.length-1].score)}
+document.querySelectorAll('#lbTabs button').forEach(b=>b.addEventListener('click',()=>{LB.tab=b.dataset.t;renderLB()}));
+function qualifies(sc){const q=l=>l.length<10||sc>l[l.length-1].score;return sc>0&&(q(LB.all)||(!!POD&&q(LB.week)))}
 function offerScore(sc){
   if(!qualifies(sc))return;
   LB.pending=sc;$('hsName').value=lsGet(LSN,'');$('hsForm').hidden=false;
@@ -869,38 +930,28 @@ function offerScore(sc){
 }
 async function saveScore(name,sc){
   track('score',name.slice(0,16)+': '+sc);
-  const e={name:name.slice(0,16),score:sc,at:Date.now()};LB.lastAt=e.at;lsSet(LSN,name);
-  if(SUPA){
-    try{const r=await fetch(SUPABASE_URL+'/rest/v1/scores',{method:'POST',headers:{...sbH,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:e.name,score:sc})});
-      if(r.ok){LB.arcade=true;LB.list=sortTrim([...LB.list,e]);renderLB();loadArcade();return}}catch(err){}
+  const e={name:name.slice(0,16),score:sc,at:Date.now()};LB.lastKey=e.name+'|'+sc;lsSet(LSN,name);
+  if(POD){
+    try{await rpc('add_score',{p_code:POD.code,p_name:e.name,p_score:sc,p_level:level,p_sid:SID});LB.all=sortTrim([...LB.all,e]);LB.week=sortTrim([...LB.week,e]);renderLB();reloadPod()}
+    catch(err){toast('Couldn\u2019t save your score: '+err.message)}
+    return;
   }
-  const loc=sortTrim([...lsGet(LSK,[]),e]);lsSet(LSK,loc);LB.list=loc;renderLB();
+  const loc=sortTrim([...lsGet(LSK,[]),e]);lsSet(LSK,loc);LB.all=loc;renderLB();
 }
 $('hsForm').addEventListener('submit',ev=>{ev.preventDefault();
   const name=$('hsName').value.trim()||'Mystery guest';const sc=LB.pending;if(!sc)return;
   LB.pending=0;$('hsForm').hidden=true;saveScore(name,sc)});
-async function loadArcade(){
-  if(!SUPA)return false;
-  try{const r=await fetch(SUPABASE_URL+'/rest/v1/scores?select=name,score,created_at&order=score.desc&limit=10',{headers:sbH});
-    if(!r.ok)return false;const rows=await r.json();if(!Array.isArray(rows))return false;
-    LB.arcade=true;LB.list=sortTrim(rows.map(x=>({name:String(x.name||''),score:Number(x.score)||0,at:Date.parse(x.created_at)||0})));
-    if(LB.lastAt&&!LB.list.some(x=>x.at===LB.lastAt)){}renderLB();return true}catch(e){return false}
-}
-if(SUPA)setInterval(()=>{if(!$('ov').hidden&&LB.arcade)loadArcade()},30000);
-if(SUPA)loadArcade();
 track('visit','');
-let musicOn=lsGet('lbpop-music',true);
+let musicOn=lsGet('swf-music',true);
 function musLabel(){$('mus').textContent=musicOn?'Music on':'Music off';$('mus').setAttribute('aria-pressed',String(musicOn))}
 musLabel();
 $('swap').addEventListener('click',swapPieces);
-$('mus').addEventListener('click',()=>{musicOn=!musicOn;lsSet('lbpop-music',musicOn);musLabel();if(musicOn)Music.start();else Music.stop()});
+$('mus').addEventListener('click',()=>{musicOn=!musicOn;lsSet('swf-music',musicOn);musLabel();if(musicOn)Music.start();else Music.stop()});
 document.addEventListener('pointerdown',()=>{if(musicOn&&document.body.classList.contains('playing')&&!Music.on)Music.start()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)Music.stop();else if(musicOn&&document.body.classList.contains('playing'))Music.start()});
 // "Add a friend": build a cartoon from a photo with plain measurement code (no AI).
 // The player taps both eyes and the chin; we sample colors and proportions from there.
-const FR_KEY='lbpop-friends';
-const frLoad=()=>{try{const v=JSON.parse(localStorage.getItem(FR_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
-const frSave=a=>{try{localStorage.setItem(FR_KEY,JSON.stringify(a))}catch(e){}};
+// Snoods are saved to the pod (see pod.js); the photo itself never leaves the phone.
 const HEX=/^#[0-9a-f]{6}$/i;
 function frClean(f){
   // saved data is untrusted: keep only known fields and values
@@ -913,23 +964,11 @@ function frClean(f){
     mouth:pick(f.mouth,['grin','smile','toothy','flat','smirk','open'],'grin'),eyes:pick(f.eyes,['happy','normal','calm','wide','squint'],'happy'),
     browW:5,brow:col(f.brow,'#2a1f18'),custom:true}
 }
-function frAdd(f){const t=frClean(f);TOONS.push(t);COLORS.push(t.color);NAMES.push(t.name)}
-frLoad().forEach(frAdd);
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
-function frOpen(){$('ed').hidden=false;frStep('photo');frList()}
+function frOpen(){if(!POD)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
 function frClose(){$('ed').hidden=true}
 function frStep(s){['photo','tap','tune'].forEach(k=>$('ed-'+k).hidden=k!==s)}
-function frList(){
-  const box=$('ed-list');box.textContent='';
-  frLoad().forEach((f,i)=>{const row=document.createElement('div');row.className='ed-row';
-    const c=document.createElement('canvas');c.width=c.height=80;drawToon(c.getContext('2d'),40,42,62,frClean(f));
-    const n=document.createElement('span');n.textContent=f.name;
-    const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Remove';
-    b.addEventListener('click',()=>{const a=frLoad();a.splice(i,1);frSave(a);location.reload()});
-    row.append(c,n,b);box.appendChild(row)});
-  $('ed-listwrap').hidden=!frLoad().length;
-}
 function frLoadImage(f){
   if(!f||!/^image\//.test(f.type||''))return;
   const url=URL.createObjectURL(f),im=new Image();
@@ -1054,7 +1093,7 @@ function frMeasure(){
   // Their shirt color is only used when it falls in one of those under-used families.
   const fam=famOf;
   const counts={};FAMS.forEach(f=>counts[f.k]=0);
-  TOONS.forEach(t=>{const k=fam(hexRGB(t.face||t.color));if(k in counts)counts[k]++});
+  TOONS.filter(t=>!t.filler).forEach(t=>{const k=fam(hexRGB(t.face||t.color));if(k in counts)counts[k]++});
   const minC=Math.min(...FAMS.map(f=>counts[f.k]));
   const open=FAMS.filter(f=>counts[f.k]<=minC+1);
   const sc=shirt.length>8?medC(shirt):null,chroma=sc?Math.max(...sc)-Math.min(...sc):0;
@@ -1093,11 +1132,139 @@ document.querySelectorAll('.ed-quick button').forEach(b=>b.addEventListener('cli
   else{const el=$('ed-hair');let i=HAIRLEN.indexOf(el.value);if(i<0)i=2;el.value=HAIRLEN[Math.max(0,Math.min(HAIRLEN.length-1,i+(q==='longer'?1:-1)))]}
   if(q==='hat'&&$('ed-hat').value&&$('ed-hatc').value==='#1d1d22'&&ED.rec&&ED.rec.hatc)$('ed-hatc').value=ED.rec.hatc;
   $('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
-$('ed-save').addEventListener('click',()=>{const f=frRead();const a=frLoad();a.push(f);frSave(a);frAdd(f);for(const k in sprites)delete sprites[k];cast();frList();frStep('photo')});
+$('ed-save').addEventListener('click',async()=>{
+  if(!POD)return;const f=frRead(),b=$('ed-save');b.disabled=true;b.textContent='Saving\u2026';
+  try{await rpc('add_member',{p_code:POD.code,p_name:f.name,p_toon:f,p_sid:SID});track('snood',f.name);POD.justJoined=false;await reloadPod();
+    frStep('photo');$('ed-msg').textContent=f.name+' is in '+POD.name+'! Make another, or close and play.'}
+  catch(e){$('ed-msg').textContent='Couldn\u2019t save: '+e.message}
+  b.disabled=false;b.textContent='Add to pod'});
 $('ed-back').addEventListener('click',()=>frStep('photo'));
 $('ed-close').addEventListener('click',frClose);
 document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',frOpen));
 window.__fr={open:frOpen,step:frStep,ED};
+
+// Pods: a group's own cast of snoods and its own score board, shared by invite link (#pod=CODE).
+// No accounts: having the link is what lets you in. This phone remembers the pods it has opened.
+let POD=null;
+const PODS_KEY='swf-pods',CUR_KEY='swf-cur',podCache=c=>'swf-pod-'+c;
+const LAV_ROOF=ROOF_MSGS.slice();
+async function rpc(fn,args){
+  if(!SUPA)throw new Error('Pods need the online database (see config.js)');
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{...sbH,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const m=j&&j.message||('Error '+r.status);throw new Error(/function .* does not exist|Could not find the function/i.test(m)?'Pods aren’t set up in the database yet (run pods.sql)':m)}
+  return j;
+}
+const codeOf=s=>{const m=String(s||'').match(/pod=([a-z0-9]{6,16})/i)||String(s||'').trim().match(/^([a-z0-9]{6,16})$/i);return m?m[1].toLowerCase():null};
+const podLink=()=>location.origin+location.pathname+'#pod='+POD.code;
+function myPods(){return lsGet(PODS_KEY,[]).filter(p=>p&&typeof p.code==='string'&&typeof p.name==='string')}
+function remember(p){const a=myPods().filter(x=>x.code!==p.code);a.unshift({code:p.code,name:String(p.name).slice(0,40)});lsSet(PODS_KEY,a.slice(0,20));lsSet(CUR_KEY,p.code)}
+function forget(code){lsSet(PODS_KEY,myPods().filter(x=>x.code!==code));try{localStorage.removeItem(podCache(code))}catch(e){}if(lsGet(CUR_KEY,null)===code)lsSet(CUR_KEY,null)}
+
+function setCast(list,lavender){
+  TOONS.length=0;TOONS.push(...list);COLORS.length=0;COLORS.push(...list.map(t=>t.color));NAMES.length=0;NAMES.push(...list.map(t=>t.name));
+  LAV.on=!!lavender;SPECIAL.G=LAV.on?'Gilles':'Zapper';SPECIAL_TIP.G=LAV.on?'Line of flight: tears a jagged path up through 5 to 10 guys':'Zaps a jagged path up through 5 to 10 pieces, any color';
+  ROOF_MSGS.length=0;ROOF_MSGS.push(...(LAV.on?LAV_ROOF:['Pop pop pop','Hi Mom','Bank it!','Snoods with Friends','Aim higher'].concat(POD?['Go '+POD.name]:[])));
+  for(const k in sprites)delete sprites[k];cast();
+}
+function applyPod(){
+  if(!POD){setCast(SAMPLES.slice(),false);LB.all=sortTrim(lsGet(LSK,[]));LB.week=[];podUI();renderLB();return}
+  const members=(Array.isArray(POD.members)?POD.members:[]).map(m=>{const t=frClean({...(m.toon||{}),name:m.name});t.mid=m.id;t.mine=!!m.mine;return t});
+  const real=(POD.preset==='lavender'?LAVENDER.slice():[]).concat(members);
+  setCast(real.concat(SAMPLES.slice(0,Math.max(0,8-real.length))),POD.preset==='lavender');
+  const rows=a=>sortTrim((Array.isArray(a)?a:[]).map(x=>({name:String(x.name||''),score:Number(x.score)||0,at:Date.parse(x.created_at)||0})));
+  LB.all=rows(POD.all);LB.week=rows(POD.week);podUI();renderLB();
+}
+function podUI(){
+  const real=TOONS.filter(t=>!t.filler).length;
+  $('podChip').textContent=POD?POD.name+' ▾':'Pods ▾';
+  $('startPod').hidden=!!POD;$('invite').hidden=!POD;document.querySelectorAll('.addfriend').forEach(b=>b.hidden=!POD);
+  $('go').classList.toggle('ghost',!POD);
+  $('lbTabs').hidden=!POD;$('castH').textContent=POD?'In '+POD.name:'Sample snoods';
+  $('castNote').textContent=POD?(real<8?'Sample snoods fill in until the pod has 8 of its own. ':'')+'Each level picks a lineup, up to 8 faces at once. Specials join from level 2.':'Start a pod to play with your own people.';
+  if(state==='menu'){
+    $('ovT').textContent=POD?POD.name:'Snoods with Friends';
+    $('ovP').textContent=!POD?'Turn your people into snoods. Start a pod, send the link to your family or friends, and fight for the high score.'
+      :POD.justJoined?'You’re in! Make your snood so everyone can pop you.'
+      :!real?'No snoods yet. Make one from a photo, then invite your people.'
+      :'Drag to aim, let go to launch. Match 3 or more of the same face to pop them.';
+    $('go').textContent=POD?'Play':'Just play';
+  }
+  if(!$('pp').hidden)ppRender();
+}
+async function openPod(code,opts={}){
+  try{
+    const p=await rpc('get_pod',{p_code:code,p_sid:SID});
+    if(!p){forget(code);if(opts.fromLink)toast('That pod link doesn’t work. Ask for a new one?');if(POD&&POD.code===code)POD=null;applyPod();return false}
+    const isNew=!myPods().some(x=>x.code===p.code);
+    if(opts.keepJoined&&POD&&POD.code===p.code)p.justJoined=POD.justJoined;else p.justJoined=!!(opts.fromLink&&isNew&&!p.owner);
+    const switched=!POD||POD.code!==p.code;
+    POD=p;remember(p);
+    if(switched&&state!=='play'){state='menu';grid=null;$('hsForm').hidden=true;LB.pending=0;$('ov').hidden=false;document.body.classList.remove('playing')}lsSet(podCache(p.code),{...p,justJoined:false});
+    if(location.hash!=='#pod='+p.code)history.replaceState(null,'','#pod='+p.code);
+    if(isNew&&opts.fromLink)track('join',p.name);
+    applyPod();return true;
+  }catch(e){
+    const c=lsGet(podCache(code),null);
+    if(c&&(!POD||POD.code!==code)){POD=c;applyPod()}
+    toast(c?'Offline: showing saved pod. '+e.message:e.message);return false;
+  }
+}
+const reloadPod=()=>POD?openPod(POD.code,{keepJoined:true}):Promise.resolve();
+function noPod(){POD=null;if(state!=='play'){state='menu';grid=null;$('hsForm').hidden=true}lsSet(CUR_KEY,null);history.replaceState(null,'',location.pathname+location.search);applyPod()}
+
+let toastT=0;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+async function invite(){
+  if(!POD)return;const url=podLink(),text='Come play Snoods with Friends in our pod “'+POD.name+'”. Make your snood and try to beat my score!';
+  if(navigator.share){try{await navigator.share({title:'Snoods with Friends',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Invite link copied! Paste it in your group chat.')}catch(e){ppOpen();$('pp-link').select()}
+}
+
+// the Pods panel: this pod's snoods, switching pods, starting and joining
+function ppOpen(){$('pp').hidden=false;$('pp-msg').textContent='';ppRender()}
+function ppRender(){
+  $('pp-cur').hidden=!POD;
+  if(POD){$('pp-name').textContent=POD.name;$('pp-link').value=podLink();
+    const box=$('pp-members');box.textContent='';const ms=Array.isArray(POD.members)?POD.members:[];
+    if(POD.preset==='lavender'){const n=document.createElement('p');n.className='ed-small';n.textContent='The whole Lavender crew is built in. Snoods added here join them.';box.appendChild(n)}
+    if(!ms.length&&POD.preset!=='lavender'){const n=document.createElement('p');n.className='ed-small';n.textContent='No snoods yet.';box.appendChild(n)}
+    ms.forEach(m=>{const row=document.createElement('div');row.className='ed-row';
+      const c=document.createElement('canvas');c.width=c.height=80;drawToon(c.getContext('2d'),40,42,62,frClean({...(m.toon||{}),name:m.name}));
+      const n=document.createElement('span');n.textContent=m.name+(m.mine?' (made on this phone)':'');row.append(c,n);
+      if(m.mine||POD.owner){const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Remove';
+        b.addEventListener('click',async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sure?';return}
+          b.disabled=true;try{await rpc('remove_member',{p_code:POD.code,p_id:m.id,p_sid:SID});await reloadPod()}catch(e){$('pp-msg').textContent=e.message;b.disabled=false}});
+        row.appendChild(b)}
+      box.appendChild(row)})}
+  const list=$('pp-list');list.textContent='';const mine=myPods().filter(p=>!POD||p.code!==POD.code);
+  $('pp-otherwrap').hidden=!mine.length;
+  mine.forEach(p=>{const row=document.createElement('div');row.className='ed-row';const n=document.createElement('span');n.textContent=p.name;
+    const go=document.createElement('button');go.type='button';go.textContent='Open';go.addEventListener('click',async()=>{go.disabled=true;if(await openPod(p.code))$('pp').hidden=true;else{go.disabled=false;ppRender()}});
+    const x=document.createElement('button');x.type='button';x.className='ghost';x.textContent='Forget';x.title='Remove from this phone (the pod itself stays)';
+    x.addEventListener('click',()=>{forget(p.code);ppRender()});
+    row.append(n,go,x);list.appendChild(row)});
+}
+$('pp-new').addEventListener('submit',async e=>{e.preventDefault();const name=$('pp-newname').value.trim();if(!name){$('pp-newname').focus();return}
+  const b=$('pp-new').querySelector('button');b.disabled=true;$('pp-msg').textContent='';
+  try{const code=await rpc('create_pod',{p_name:name,p_sid:SID});track('pod','new: '+name);$('pp-newname').value='';
+    if(await openPod(code)){$('pp').hidden=true;toast('Pod started! Make your snood, then invite your people.');frOpen()}}
+  catch(err){$('pp-msg').textContent=err.message}b.disabled=false});
+$('pp-join').addEventListener('submit',async e=>{e.preventDefault();const code=codeOf($('pp-code').value);
+  if(!code){$('pp-msg').textContent='Paste the whole invite link, or just the code after pod=';return}
+  if(await openPod(code,{fromLink:true})&&POD&&POD.code===code){$('pp-code').value='';$('pp').hidden=true}else $('pp-msg').textContent='Couldn’t find that pod.'});
+$('pp-leave').addEventListener('click',()=>{if(POD){forget(POD.code);noPod();ppRender()}});
+$('pp-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('pp-link').value);toast('Link copied!')}catch(e){$('pp-link').select()}});
+$('pp-close').addEventListener('click',()=>$('pp').hidden=true);
+$('podChip').addEventListener('click',ppOpen);
+$('startPod').addEventListener('click',()=>{ppOpen();setTimeout(()=>$('pp-newname').focus(),50)});
+$('invite').addEventListener('click',invite);
+window.addEventListener('hashchange',()=>{const c=codeOf(location.hash);if(c&&(!POD||POD.code!==c))openPod(c,{fromLink:true})});
+setInterval(()=>{if(POD&&!$('ov').hidden&&!document.hidden)reloadPod()},30000);
+
+// start: the pod in the link, else the last one used on this phone
+{const fromLink=codeOf(location.hash),last=lsGet(CUR_KEY,null),code=fromLink||last;
+  if(code){const c=lsGet(podCache(code),null);if(c){POD=c;applyPod()}else applyPod();openPod(code,{fromLink:!!fromLink})}else applyPod()}
 
 renderLB();
 level=1;score=0;grid=null;loop();

@@ -1,8 +1,6 @@
 // "Add a friend": build a cartoon from a photo with plain measurement code (no AI).
 // The player taps both eyes and the chin; we sample colors and proportions from there.
-const FR_KEY='lbpop-friends';
-const frLoad=()=>{try{const v=JSON.parse(localStorage.getItem(FR_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}};
-const frSave=a=>{try{localStorage.setItem(FR_KEY,JSON.stringify(a))}catch(e){}};
+// Snoods are saved to the pod (see pod.js); the photo itself never leaves the phone.
 const HEX=/^#[0-9a-f]{6}$/i;
 function frClean(f){
   // saved data is untrusted: keep only known fields and values
@@ -15,23 +13,11 @@ function frClean(f){
     mouth:pick(f.mouth,['grin','smile','toothy','flat','smirk','open'],'grin'),eyes:pick(f.eyes,['happy','normal','calm','wide','squint'],'happy'),
     browW:5,brow:col(f.brow,'#2a1f18'),custom:true}
 }
-function frAdd(f){const t=frClean(f);TOONS.push(t);COLORS.push(t.color);NAMES.push(t.name)}
-frLoad().forEach(frAdd);
 
 const ED={img:null,pts:[],px:null,cw:0,ch:0,rec:null};
-function frOpen(){$('ed').hidden=false;frStep('photo');frList()}
+function frOpen(){if(!POD)return;$('ed').hidden=false;$('ed-msg').textContent='';frStep('photo')}
 function frClose(){$('ed').hidden=true}
 function frStep(s){['photo','tap','tune'].forEach(k=>$('ed-'+k).hidden=k!==s)}
-function frList(){
-  const box=$('ed-list');box.textContent='';
-  frLoad().forEach((f,i)=>{const row=document.createElement('div');row.className='ed-row';
-    const c=document.createElement('canvas');c.width=c.height=80;drawToon(c.getContext('2d'),40,42,62,frClean(f));
-    const n=document.createElement('span');n.textContent=f.name;
-    const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Remove';
-    b.addEventListener('click',()=>{const a=frLoad();a.splice(i,1);frSave(a);location.reload()});
-    row.append(c,n,b);box.appendChild(row)});
-  $('ed-listwrap').hidden=!frLoad().length;
-}
 function frLoadImage(f){
   if(!f||!/^image\//.test(f.type||''))return;
   const url=URL.createObjectURL(f),im=new Image();
@@ -156,7 +142,7 @@ function frMeasure(){
   // Their shirt color is only used when it falls in one of those under-used families.
   const fam=famOf;
   const counts={};FAMS.forEach(f=>counts[f.k]=0);
-  TOONS.forEach(t=>{const k=fam(hexRGB(t.face||t.color));if(k in counts)counts[k]++});
+  TOONS.filter(t=>!t.filler).forEach(t=>{const k=fam(hexRGB(t.face||t.color));if(k in counts)counts[k]++});
   const minC=Math.min(...FAMS.map(f=>counts[f.k]));
   const open=FAMS.filter(f=>counts[f.k]<=minC+1);
   const sc=shirt.length>8?medC(shirt):null,chroma=sc?Math.max(...sc)-Math.min(...sc):0;
@@ -195,7 +181,12 @@ document.querySelectorAll('.ed-quick button').forEach(b=>b.addEventListener('cli
   else{const el=$('ed-hair');let i=HAIRLEN.indexOf(el.value);if(i<0)i=2;el.value=HAIRLEN[Math.max(0,Math.min(HAIRLEN.length-1,i+(q==='longer'?1:-1)))]}
   if(q==='hat'&&$('ed-hat').value&&$('ed-hatc').value==='#1d1d22'&&ED.rec&&ED.rec.hatc)$('ed-hatc').value=ED.rec.hatc;
   $('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
-$('ed-save').addEventListener('click',()=>{const f=frRead();const a=frLoad();a.push(f);frSave(a);frAdd(f);for(const k in sprites)delete sprites[k];cast();frList();frStep('photo')});
+$('ed-save').addEventListener('click',async()=>{
+  if(!POD)return;const f=frRead(),b=$('ed-save');b.disabled=true;b.textContent='Saving\u2026';
+  try{await rpc('add_member',{p_code:POD.code,p_name:f.name,p_toon:f,p_sid:SID});track('snood',f.name);POD.justJoined=false;await reloadPod();
+    frStep('photo');$('ed-msg').textContent=f.name+' is in '+POD.name+'! Make another, or close and play.'}
+  catch(e){$('ed-msg').textContent='Couldn\u2019t save: '+e.message}
+  b.disabled=false;b.textContent='Add to pod'});
 $('ed-back').addEventListener('click',()=>frStep('photo'));
 $('ed-close').addEventListener('click',frClose);
 document.querySelectorAll('.addfriend').forEach(b=>b.addEventListener('click',frOpen));

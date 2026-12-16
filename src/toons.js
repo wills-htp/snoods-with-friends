@@ -1,4 +1,5 @@
-const TOONS=[
+// The Lavender Boys pod's built-in crew.
+const LAVENDER=[
  {name:'Will',color:'#3cc46a',face:'#3cc46a',accent:'#ffffff',shape:'oval',hair:'swept',hc:'#3b2d24',mouth:'flat',eyes:'calm',browW:6,brow:'#2e231c',nose:1.2},
  {name:'Ben',color:'#e8453c',face:'#e8453c',accent:'#2f6fe0',shape:'chisel',hair:'crop',hc:'#2a2420',facial:'stubble',fc:'#2a2420',mouth:'smirk',eyes:'calm',browW:6.5,brow:'#2a2420'},
  {name:'David',color:'#f5c518',face:'#f5c518',earc:'#f5c518',accent:'#2456c8',shape:'oval',hat:'cap',hatc:'#12284b',brimc:'#f2b51f',hatband:true,hair:'side',hc:'#6b4a2e',mouth:'grin',eyes:'happy',browW:5,brow:'#6b4a2e'},
@@ -20,6 +21,19 @@ const TOONS=[
  {name:'Sam',color:'#f5d31f',face:'#f5d31f',accent:'#1a1a1d',shape:'oval',hat:'cap',hatc:'#2e3236',hair:'side',hc:'#4a3a2e',facial:'mustache',fc:'#5a4636',mouth:'smile',eyes:'calm',browW:5,brow:'#3a2a20'},
  {name:'Andros',color:'#2f6fe0',face:'#2f6fe0',accent:'#ff8a1f',shape:'oval',hair:'tightcurl',hc:'#1a1412',facial:'beard',fc:'#1a1412',mouth:'smirk',eyes:'calm',browW:6,brow:'#1a1412'},
 ];
+// Sample snoods: not anybody, just filler so a small pod still has enough faces to play.
+const SAMPLES=[
+ {name:'Mochi',color:'#ff6fb5',face:'#ff6fb5',accent:'#ffffff',shape:'blob',hair:'bald',mouth:'grin',eyes:'happy',noBrow:true,filler:true},
+ {name:'Pickle',color:'#3fb34f',face:'#3fb34f',accent:'#ffffff',shape:'thin',hair:'tousled',hc:'#24521c',mouth:'tongue',eyes:'wide',browW:5,brow:'#24521c',filler:true},
+ {name:'Blueberry',color:'#2f7de1',face:'#2f7de1',accent:'#ffd96a',shape:'squircle',hat:'knit',hatc:'#ffd96a',mouth:'oh',eyes:'normal',browW:5,filler:true},
+ {name:'Zest',color:'#f5c518',face:'#f5c518',accent:'#2b2b30',shape:'egg',hair:'swept',hc:'#5b2a9e',glasses:'sun',mouth:'smirk',eyes:'normal',browW:5,brow:'#5b2a9e',filler:true},
+ {name:'Taffy',color:'#ff8a1f',face:'#ff8a1f',accent:'#ffffff',shape:'scallop',hair:'curly',hc:'#ffe17a',mouth:'smile',eyes:'happy',browW:5,brow:'#a8641a',filler:true},
+ {name:'Plum',color:'#8a5cf0',face:'#8a5cf0',accent:'#ffffff',shape:'bell',hair:'bowl',hc:'#2d1556',mouth:'toothy',eyes:'squint',browW:5,brow:'#2d1556',filler:true},
+ {name:'Cherry',color:'#e8453c',face:'#e8453c',accent:'#ffffff',shape:'octagon',hat:'beret',hatc:'#1d1d22',facial:'mustache',fc:'#1d1d22',mouth:'smile',eyes:'calm',browW:5,brow:'#1d1d22',filler:true},
+ {name:'Chrome',color:'#c3cad2',face:'#c3cad2',accent:'#2f7de1',pattern:'metal',shape:'chisel',hair:'buzz',hc:'#5d6b7a',glasses:'thick',mouth:'flat',eyes:'normal',browW:5,brow:'#5d6b7a',filler:true},
+];
+// The cast in play right now: the pod's snoods (set by pod.js).
+const TOONS=SAMPLES.slice();
 function toonPath(g,shape){
   g.beginPath();
   if(shape==='pill')g.roundRect(-31,-50,62,100,30);

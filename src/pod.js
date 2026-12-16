@@ -105,9 +105,24 @@ const AGE_KEY='swf-u13',KIDFLOW_KEY='swf-kidflow';
 // The kid typed their grown-up's email and the grown-up gave them the code: that's the grown-up's OK.
 // The kid picks a nickname; the grown-up's account gets a grown-up player (if new) and the kid as a kid player,
 // and any invite the kid opened is accepted for the kid only, with snoods-of-them off until the grown-up says OK.
-async function kidSetup(){await loadMe();const has=(ME&&ME.players||[]).length>0;
-  $('ks-grow').hidden=has;$('ks-gname').value='';$('ks-nick').value='';$('ks-msg').textContent='';$('kidset').hidden=false;
-  setTimeout(()=>{try{(has?$('ks-nick'):$('ks-gname')).focus()}catch(e){}},50)}
+async function kidSetup(){await loadMe();const has=(ME&&ME.players||[]).length>0,kids=(ME&&ME.players||[]).filter(p=>p.kid);
+  $('ks-grow').hidden=has;$('ks-gname').value='';$('ks-nick').value='';$('ks-msg').textContent='';
+  // kids already on this account: tap your name to come back, nothing to type
+  const kb=$('ks-kids');kb.textContent='';kids.forEach(k=>kb.appendChild(btn(k.nick,'',()=>kidGo(k))));
+  $('ks-pick').hidden=!kids.length;$('ks-f').hidden=!!kids.length;
+  $('ks-h').textContent=kids.length?'Welcome back!':'You’re in!';
+  $('ks-lead').textContent=kids.length?'Your grown-up said yes. Tap your name.':'Your grown-up said yes. You’ll play on their account with just a nickname.';
+  $('kidset').hidden=false;
+  if(!kids.length)setTimeout(()=>{try{(has?$('ks-nick'):$('ks-gname')).focus()}catch(e){}},50)}
+$('ks-new').addEventListener('click',()=>{$('ks-pick').hidden=true;$('ks-f').hidden=false;$('ks-lead').textContent='Pick a nickname for your new player.';
+  setTimeout(()=>{try{$('ks-nick').focus()}catch(e){}},50)});
+async function kidGo(kid){
+  PLAYER=kid;lsSet(PLAYER_KEY,kid.id);try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}
+  const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
+  $('kidset').hidden=true;
+  if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});
+    if(!code){choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! '+WAIT_MSG);return}await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod.');promptMine();return}catch(err){}}
+  const back=(kid.pods||[]).length;choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! '+(back?'Welcome back.':'Start a pod or make a snood.'))}
 $('ks-f').addEventListener('submit',async e=>{e.preventDefault();const nick=$('ks-nick').value.trim(),g=$('ks-gname').value.trim();
   if(!$('ks-grow').hidden&&!g){$('ks-msg').textContent='What do you call your grown-up?';return}
   if(!nick){$('ks-msg').textContent='Pick a nickname!';return}
@@ -115,12 +130,7 @@ $('ks-f').addEventListener('submit',async e=>{e.preventDefault();const nick=$('k
   try{if(!(ME.players||[]).length)await rpc('swf_add_player',{p_nick:g,p_kid:false});
     await loadMe();let kid=(ME.players||[]).find(p=>p.kid&&p.nick.toLowerCase()===nick.toLowerCase());
     if(!kid){await rpc('swf_add_player',{p_nick:nick,p_kid:true});await loadMe();kid=(ME.players||[]).find(p=>p.kid&&p.nick.toLowerCase()===nick.toLowerCase())}
-    PLAYER=kid;lsSet(PLAYER_KEY,kid.id);try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}
-    const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
-    $('kidset').hidden=true;
-    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});
-      if(!code){choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! '+WAIT_MSG);return}await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod.');promptMine();return}catch(err){}}
-    choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! Start a pod or make a snood.')}
+    await kidGo(kid)}
   catch(err){$('ks-msg').textContent=err.message}finally{b.disabled=false}});
 (function(){const s=$('si-year'),y=new Date().getFullYear();for(let i=y;i>=y-100;i--){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}})();
 function siShow(step){['si-0','si-kid','si-1','si-2'].forEach(id=>$(id).hidden=id!==step)}

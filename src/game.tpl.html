@@ -244,9 +244,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <p class="ed-small">Deleting your account removes you, your kids' players, their snoods and scores, and snoods anyone made of them. Pods you host pass to someone else in them.</p>
 </div></div></div>
 <div class="ed" id="kidset" hidden><div class="panel">
-<div class="ed-head"><h3>You’re in!</h3></div>
-<p>Your grown-up said yes. You’ll play on their account with just a nickname.</p>
+<div class="ed-head"><h3 id="ks-h">You’re in!</h3></div>
+<p id="ks-lead">Your grown-up said yes. You’ll play on their account with just a nickname.</p>
 <p class="ed-msg" id="ks-msg"></p>
+<div id="ks-pick" hidden><p>Who’s playing?</p><div class="ed-btns" id="ks-kids" style="flex-wrap:wrap;justify-content:flex-start"></div>
+<button type="button" class="ghost" id="ks-new" style="margin-top:10px">Someone new</button></div>
 <form id="ks-f">
 <label id="ks-grow">What do you call your grown-up?<input type="text" id="ks-gname" maxlength="16" placeholder="Mom, Dad, Grandma…" aria-label="What you call your grown-up"></label>
 <label>Your nickname<input type="text" id="ks-nick" maxlength="16" placeholder="A nickname, not your full name" aria-label="Your nickname"></label>

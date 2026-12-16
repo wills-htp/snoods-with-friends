@@ -54,6 +54,10 @@ create table if not exists public.swf_invites (
 create index if not exists swf_invites_email on public.swf_invites(lower(email));
 -- set when a kid under 13 passed the invite to their grown-up
 alter table public.swf_invites add column if not exists for_kid boolean not null default false;
+-- an invite a kid passed to a grown-up needs the host's OK; until then accepting it records a request
+alter table public.swf_invites add column if not exists host_ok boolean not null default true;
+alter table public.swf_invites add column if not exists req_players uuid[];
+alter table public.swf_invites add column if not exists req_consent boolean[];
 
 create table if not exists public.swf_snoods (
   id bigint generated always as identity primary key,
@@ -149,7 +153,12 @@ create or replace function public.swf_me() returns json language sql stable secu
           'reporter', coalesce(r.nick, 'Someone'), 'reason', s.report_reason, 'toon', s.toon) order by s.reported_at)
         from swf_snoods s join swf_pods d on d.code = s.pod join swf_players h on h.id = d.host
         left join swf_players m on m.id = s.made_by left join swf_players r on r.id = s.reported_by
-        where s.status = 'reported' and h.account = auth.uid()), '[]'::json)
+        where s.status = 'reported' and h.account = auth.uid()), '[]'::json),
+    'requests', coalesce((select json_agg(json_build_object('token', i.token, 'pod', d.name, 'from', coalesce(f.nick, 'Someone'),
+          'email', left(i.email, 1) || '•••@' || split_part(i.email, '@', 2),
+          'players', (select string_agg(x.nick, ' and ') from swf_players x where x.id = any(i.req_players))) order by i.created_at)
+        from swf_invites i join swf_pods d on d.code = i.pod join swf_players h on h.id = d.host left join swf_players f on f.id = i.invited_by
+        where i.status = 'requested' and h.account = auth.uid()), '[]'::json)
   ) where auth.uid() is not null;
 $$;
 
@@ -253,6 +262,42 @@ begin
   update swf_pods set name = left(trim(p_name), 40) where code = p_code;
 end $$;
 
+-- the host lets in (or not) the players from a passed-on invite
+create or replace function public.swf_review_request(p_token text, p_ok boolean) returns void language plpgsql security definer set search_path = public as $$
+declare inv record; i int;
+begin
+  select * into inv from swf_invites where token = p_token and status = 'requested';
+  if not found then raise exception 'That request was already handled'; end if;
+  if not swf_host_mine(inv.pod) then raise exception 'Only the pod''s host can decide'; end if;
+  if p_ok then
+    for i in 1..coalesce(array_length(inv.req_players, 1), 0) loop
+      insert into swf_pod_players(pod, player, consent) values (inv.pod, inv.req_players[i], coalesce(inv.req_consent[i], false))
+        on conflict (pod, player) do nothing;
+    end loop;
+    update swf_invites set status = 'accepted', host_ok = true where token = p_token;
+  else
+    update swf_invites set status = 'declined' where token = p_token;
+  end if;
+end $$;
+
+-- the host takes someone out of the pod (snoods of them go too; snoods they made stay)
+create or replace function public.swf_remove_from_pod(p_code text, p_player uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_host_mine(p_code) then raise exception 'Only the pod''s host can remove people'; end if;
+  if exists (select 1 from swf_pods where code = p_code and host = p_player) then raise exception 'The host can''t remove themselves. Leave the pod instead.'; end if;
+  if not exists (select 1 from swf_pod_players where pod = p_code and player = p_player) then raise exception 'They''re not in this pod'; end if;
+  perform swf_drop_from_pod(p_code, p_player);
+end $$;
+
+-- add another player on my own account (e.g. my kid) to a pod I'm in
+create or replace function public.swf_add_my_player(p_code text, p_player uuid) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not swf_mine(p_player) then raise exception 'Not your player'; end if;
+  if not exists (select 1 from swf_pod_players pp join swf_players pl on pl.id = pp.player where pp.pod = p_code and pl.account = auth.uid()) then
+    raise exception 'You''re not in that pod'; end if;
+  insert into swf_pod_players(pod, player, consent) values (p_code, p_player, false) on conflict (pod, player) do nothing;
+end $$;
+
 -- OK (or not) for others in this pod to make snoods of this player. Turning it off removes snoods of them made by others.
 create or replace function public.swf_set_consent(p_code text, p_player uuid, p_on boolean) returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -298,6 +343,12 @@ begin
   if coalesce(array_length(p_players, 1), 0) = 0 then raise exception 'Pick who''s joining'; end if;
   for i in 1..array_length(p_players, 1) loop
     if not swf_mine(p_players[i]) then raise exception 'Not your player'; end if;
+  end loop;
+  if not inv.host_ok then
+    update swf_invites set status = 'requested', req_players = p_players, req_consent = p_consent where token = p_token;
+    return '';  -- waiting for the host
+  end if;
+  for i in 1..array_length(p_players, 1) loop
     insert into swf_pod_players(pod, player, consent) values (inv.pod, p_players[i], coalesce(p_consent[i], false))
       on conflict (pod, player) do nothing;  -- already in: leave their settings alone
   end loop;
@@ -417,7 +468,7 @@ create or replace function public.swf_invite_to_grownup(p_token text, p_email te
 begin
   p_email := lower(trim(p_email));
   if p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 200 then raise exception 'That doesn''t look like an email address'; end if;
-  update swf_invites set email = p_email, for_kid = true where token = p_token and status = 'pending' and not for_kid;
+  update swf_invites set email = p_email, for_kid = true, host_ok = false where token = p_token and status = 'pending' and not for_kid;
   if not found then raise exception 'That invite can''t be passed on (it was used, or already passed on)'; end if;
 end $$;
 revoke all on function public.swf_invite_to_grownup(text,text) from public;
@@ -430,7 +481,7 @@ do $$ declare f text; begin
     execute 'revoke all on function public.' || f || ' from public, anon, authenticated';
   end loop;
   foreach f in array array['swf_me()', 'swf_add_player(text,boolean)', 'swf_rename_player(uuid,text)', 'swf_remove_player(uuid)', 'swf_delete_me()',
-                           'swf_create_pod(text,text,uuid)', 'swf_get_pod(text,uuid)', 'swf_leave_pod(text,uuid)', 'swf_delete_pod(text)', 'swf_rename_pod(text,text)',
+                           'swf_create_pod(text,text,uuid)', 'swf_get_pod(text,uuid)', 'swf_leave_pod(text,uuid)', 'swf_delete_pod(text)', 'swf_rename_pod(text,text)', 'swf_review_request(text,boolean)', 'swf_remove_from_pod(text,uuid)', 'swf_add_my_player(text,uuid)',
                            'swf_set_consent(text,uuid,boolean)', 'swf_invite(text,uuid,text)', 'swf_invite_info(text)',
                            'swf_accept_invite(text,uuid[],boolean[])', 'swf_decline_invite(text)', 'swf_add_snood(text,uuid,text,uuid,text,jsonb)',
                            'swf_review_snood(bigint,boolean)', 'swf_remove_snood(bigint)', 'swf_add_score(text,uuid,int,int)',

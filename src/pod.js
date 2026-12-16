@@ -50,7 +50,8 @@ function applyPod(){
   const rows=a=>sortTrim((Array.isArray(a)?a:[]).map(x=>({name:String(x.name||''),score:Number(x.score)||0,at:Date.parse(x.created_at)||0})));
   LB.all=rows(POD.all);LB.week=rows(POD.week);podUI();renderLB();
 }
-function inboxCount(){return ME?(ME.invites||[]).length+(ME.approvals||[]).length+(ME.reports||[]).length:0}
+function inboxCount(){return ME?(ME.invites||[]).length+(ME.approvals||[]).length+(ME.reports||[]).length+(ME.requests||[]).length:0}
+const WAIT_MSG='Asked the pod’s host to let you in. You’ll be in the pod once they say OK.';
 
 // ---------- parent check: when a kid is playing, grown-up things need an answer a young kid won't know ----------
 // The grown-up types the email this account signs in with. Three wrong tries locks it for 5 minutes.
@@ -117,7 +118,8 @@ $('ks-f').addEventListener('submit',async e=>{e.preventDefault();const nick=$('k
     PLAYER=kid;lsSet(PLAYER_KEY,kid.id);try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}
     const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
     $('kidset').hidden=true;
-    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod.');promptMine();return}catch(err){}}
+    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});
+      if(!code){choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! '+WAIT_MSG);return}await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod.');promptMine();return}catch(err){}}
     choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! Start a pod or make a snood.')}
   catch(err){$('ks-msg').textContent=err.message}finally{b.disabled=false}});
 (function(){const s=$('si-year'),y=new Date().getFullYear();for(let i=y;i>=y-100;i--){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}})();
@@ -199,6 +201,14 @@ function acRender(){
   $('ac-email').textContent='Signed in as '+ME.email+'.';
   // inbox: invites, then snoods waiting for my OK
   const ib=$('ac-inbox');ib.textContent='';
+  if((ME.requests||[]).length)ib.appendChild(el('h4',null,'Asking to join your pods'));
+  (ME.requests||[]).forEach(q=>{const c=el('div','card');
+    c.appendChild(el('p',null,q.from+'’s invite to “'+q.pod+'” was passed on to a grown-up ('+q.email+'). '+(q.players||'Someone')+' wants to join. Let them in?'));
+    c.appendChild(el('p','ed-small','Kids pass invites to their grown-up. If you don’t know who this is, say no.'));
+    const bs=el('div','ed-btns');
+    bs.append(btn('No','ghost',async()=>{try{await rpc('swf_review_request',{p_token:q.token,p_ok:false});toast('Okay, they’re not in.');await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
+      btn('Let them in','',async()=>{try{await rpc('swf_review_request',{p_token:q.token,p_ok:true});toast((q.players||'They')+' joined “'+q.pod+'”.');await loadMe();await reloadPod()}catch(e){$('ac-msg').textContent=e.message}}));
+    c.appendChild(bs);ib.appendChild(c)});
   if((ME.invites||[]).length)ib.appendChild(el('h4',null,'Invites'));
   (ME.invites||[]).forEach(inv=>ib.appendChild(inviteCard(inv)));
   if((ME.approvals||[]).length)ib.appendChild(el('h4',null,'Snoods waiting for your OK'));
@@ -237,6 +247,7 @@ function inviteCard(inv){
   bs.append(btn('No thanks','ghost',async()=>{try{await rpc('swf_decline_invite',{p_token:inv.token});await loadMe()}catch(e){$('ac-msg').textContent=e.message}}),
     btn('Join','',async()=>{const pick=rows.filter(r=>r.j.checked);if(!pick.length){$('ac-msg').textContent='Tick who’s joining.';return}
       try{const code=await rpc('swf_accept_invite',{p_token:inv.token,p_players:pick.map(r=>r.p.id),p_consent:pick.map(r=>r.k.checked)});track('join','');
+        if(!code){await loadMe();$('acct').hidden=true;toast(WAIT_MSG);return}
         // whoever is playing stays playing if they're already in that pod (e.g. a kid adding their grown-up's player)
         const wasIn=PLAYER&&(PLAYER.pods||[]).some(d=>d.code===code),joined=pick.some(r=>r.p.id===PLAYER.id);
         await loadMe();if(!wasIn&&!joined){PLAYER=pick[0].p;lsSet(PLAYER_KEY,PLAYER.id)}$('acct').hidden=true;await openPod(code);
@@ -246,8 +257,8 @@ function inviteCard(inv){
 function choosePlayer(id,quiet){const p=(ME.players||[]).find(x=>x.id===id);if(!p)return;PLAYER=p;lsSet(PLAYER_KEY,id);
   const code=lsGet(PODK(id),null)||(p.pods[0]&&p.pods[0].code);if(code)openPod(code);else{POD=null;setHash('');applyPod()}if(!quiet)toast('Now playing as '+p.nick)}
 $('ac-firstf').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-firstnick').value.trim();if(!n)return;
-  try{await rpc('swf_add_player',{p_nick:n,p_kid:false});await afterSignIn();
-    if(ME&&(ME.invites||[]).length)acOpen();else{$('acct').hidden=true;toast('Welcome, '+n+'! Start a pod and invite your people.')}}catch(err){$('ac-msg').textContent=err.message}});
+  try{const hadInvite=!!(lsGet(PEND_KEY,null)||{}).invite;await rpc('swf_add_player',{p_nick:n,p_kid:false});await afterSignIn();
+    if(ME&&(ME.invites||[]).length)acOpen();else{$('acct').hidden=true;if(!hadInvite)toast('Welcome, '+n+'! Start a pod and invite your people.')}}catch(err){$('ac-msg').textContent=err.message}});
 $('ac-kid').addEventListener('submit',async e=>{e.preventDefault();const n=$('ac-kidnick').value.trim();if(!n)return;
   try{await rpc('swf_add_player',{p_nick:n,p_kid:true});$('ac-kidnick').value='';await loadMe();toast(n+' added. Invites to your email can include them.')}catch(err){$('ac-msg').textContent=err.message}});
 $('ac-out').addEventListener('click',async()=>{try{if(AUTH)await authCall('logout',{},AUTH.at)}catch(e){}$('acct').hidden=true;signedOut();setHash('');toast('Signed out.')});
@@ -293,6 +304,13 @@ function ppRender(){
       if(p.mine){const me=p.id===PLAYER.id,b=btn(p.consent?'Stop snoods of '+(me?'me':p.nick):'OK snoods of '+(me?'me':p.nick),'ghost',(async()=>{
         try{await rpc('swf_set_consent',{p_code:POD.code,p_player:p.id,p_on:!p.consent});await reloadPod()}catch(e){$('pp-msg').textContent=e.message}}));
         b.style.fontSize='13px';row.appendChild(b)}
+      if(POD.host_mine&&!p.host){const x=btn('Remove','ghost');x.style.fontSize='13px';
+        twoTap(x,'Remove '+p.nick+'?',async()=>{try{await rpc('swf_remove_from_pod',{p_code:POD.code,p_player:p.id});toast(p.nick+' is out of “'+POD.name+'”.');await reloadPod();ppRender()}catch(e){$('pp-msg').textContent=e.message}});row.appendChild(x)}
+      pb.appendChild(row)});
+    // players on my account who aren't in this pod yet (e.g. my kid): add with one tap
+    (ME&&ME.players||[]).filter(m=>!(POD.players||[]).some(p=>p.id===m.id)).forEach(m=>{const row=el('div','ed-row');
+      row.appendChild(el('span','who',m.nick+(m.kid?' (on your account)':'')));
+      row.appendChild(btn('Add '+m.nick,'',async()=>{try{await rpc('swf_add_my_player',{p_code:POD.code,p_player:m.id});await loadMe();await reloadPod();ppRender();toast(m.nick+' is in “'+POD.name+'”.')}catch(e){$('pp-msg').textContent=e.message}}));
       pb.appendChild(row)});
     const sb=$('pp-snoods');sb.textContent='';const own=podToons();
     if(!own.length)sb.appendChild(el('p','ed-small',POD.theme==='lavender'?'Just the Lavender crew so far.':'None yet: the stand-ins are holding the spots.'));

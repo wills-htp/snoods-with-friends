@@ -239,6 +239,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="ed-btns"><button type="button" class="ghost" id="ac-out">Sign out</button><button type="button" class="ghost" id="ac-delete">Delete my account</button></div>
 <p class="ed-small">Deleting your account removes you, your kids' players, their snoods and scores, and snoods anyone made of them. Pods you host pass to someone else in them.</p>
 </div></div></div>
+<div class="ed" id="kidset" hidden><div class="panel">
+<div class="ed-head"><h3>You’re in!</h3></div>
+<p>Your grown-up said yes. You’ll play on their account with just a nickname.</p>
+<p class="ed-msg" id="ks-msg"></p>
+<form id="ks-f">
+<label id="ks-grow">What do you call your grown-up?<input type="text" id="ks-gname" maxlength="16" placeholder="Mom, Dad, Grandma…" aria-label="What you call your grown-up"></label>
+<label>Your nickname<input type="text" id="ks-nick" maxlength="16" placeholder="A nickname, not your full name" aria-label="Your nickname"></label>
+<div class="ed-btns"><button type="submit">Let’s go!</button></div></form>
+</div></div>
 <div class="ed" id="gate" hidden><div class="panel">
 <div class="ed-head"><h3>Grown-ups only</h3><button type="button" class="ghost" id="gate-close">Close</button></div>
 <p>This part is for grown-ups. To keep going, type the email address this account signs in with.</p>
@@ -1502,7 +1511,26 @@ function podUI(){
 // ---------- signing in ----------
 // Neutral age question: nothing hints at the answer that lets you in. Under 13 can't make an account;
 // this device remembers that for a day so picking another year doesn't work. The year itself is never stored or sent.
-const AGE_KEY='swf-u13';
+const AGE_KEY='swf-u13',KIDFLOW_KEY='swf-kidflow';
+// The kid typed their grown-up's email and the grown-up gave them the code: that's the grown-up's OK.
+// The kid picks a nickname; the grown-up's account gets a grown-up player (if new) and the kid as a kid player,
+// and any invite the kid opened is accepted for the kid only, with snoods-of-them off until the grown-up says OK.
+async function kidSetup(){await loadMe();const has=(ME&&ME.players||[]).length>0;
+  $('ks-grow').hidden=has;$('ks-gname').value='';$('ks-nick').value='';$('ks-msg').textContent='';$('kidset').hidden=false;
+  setTimeout(()=>{try{(has?$('ks-nick'):$('ks-gname')).focus()}catch(e){}},50)}
+$('ks-f').addEventListener('submit',async e=>{e.preventDefault();const nick=$('ks-nick').value.trim(),g=$('ks-gname').value.trim();
+  if(!$('ks-grow').hidden&&!g){$('ks-msg').textContent='What do you call your grown-up?';return}
+  if(!nick){$('ks-msg').textContent='Pick a nickname!';return}
+  const b=$('ks-f').querySelector('button');b.disabled=true;
+  try{if(!(ME.players||[]).length)await rpc('swf_add_player',{p_nick:g,p_kid:false});
+    await loadMe();let kid=(ME.players||[]).find(p=>p.kid&&p.nick.toLowerCase()===nick.toLowerCase());
+    if(!kid){await rpc('swf_add_player',{p_nick:nick,p_kid:true});await loadMe();kid=(ME.players||[]).find(p=>p.kid&&p.nick.toLowerCase()===nick.toLowerCase())}
+    PLAYER=kid;lsSet(PLAYER_KEY,kid.id);try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}
+    const pend=lsGet(PEND_KEY,null);try{localStorage.removeItem(PEND_KEY)}catch(e){}
+    $('kidset').hidden=true;
+    if(pend&&pend.invite){try{const code=await rpc('swf_accept_invite',{p_token:pend.invite,p_players:[kid.id],p_consent:[false]});await loadMe();PLAYER=(ME.players||[]).find(p=>p.id===kid.id)||kid;await openPod(code);toast('Hi '+kid.nick+'! You’re in the pod. Make a snood!');return}catch(err){}}
+    choosePlayer(kid.id,true);toast('Hi '+kid.nick+'! Start a pod or make a snood.')}
+  catch(err){$('ks-msg').textContent=err.message}finally{b.disabled=false}});
 (function(){const s=$('si-year'),y=new Date().getFullYear();for(let i=y;i>=y-100;i--){const o=document.createElement('option');o.value=i;o.textContent=i;s.appendChild(o)}})();
 function siShow(step){['si-0','si-kid','si-1','si-2'].forEach(id=>$(id).hidden=id!==step)}
 function siOpen(){$('signin').hidden=false;$('si-msg').textContent='';
@@ -1514,11 +1542,11 @@ $('si-0').addEventListener('submit',e=>{e.preventDefault();const y=parseInt($('s
   siShow('si-1');setTimeout(()=>{try{$('si-email').focus()}catch(e){}},50)});
 $('si-1').addEventListener('submit',async e=>{e.preventDefault();const email=$('si-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('si-msg').textContent='That doesn’t look like an email address.';return}
   const b=$('si-1').querySelector('button');b.disabled=true;$('si-msg').textContent='';
-  try{await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});$('si-to').textContent=email;$('si-1').hidden=true;$('si-2').hidden=false;setTimeout(()=>$('si-code').focus(),50)}
+  try{await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});try{localStorage.removeItem(KIDFLOW_KEY)}catch(e){}$('si-to').textContent=email;$('si-1').hidden=true;$('si-2').hidden=false;setTimeout(()=>$('si-code').focus(),50)}
   catch(err){$('si-msg').textContent=err.message}b.disabled=false});
 $('si-2').addEventListener('submit',async e=>{e.preventDefault();const code=$('si-code').value.replace(/\s/g,'');if(!code)return;
   const b=$('si-2').querySelector('button[type=submit]');b.disabled=true;$('si-msg').textContent='';
-  try{setAuth(await authCall('verify',{type:'email',email:$('si-email').value.trim(),token:code}));$('signin').hidden=true;$('si-code').value='';track('signin','');await afterSignIn()}
+  try{setAuth(await authCall('verify',{type:'email',email:$('si-email').value.trim(),token:code}));$('signin').hidden=true;$('si-code').value='';track('signin','');if(lsGet(KIDFLOW_KEY,0))await kidSetup();else await afterSignIn()}
   catch(err){$('si-msg').textContent=/expired|invalid/i.test(err.message)?'That code didn’t work. Check it, or get a new one.':err.message}b.disabled=false});
 $('si-back').addEventListener('click',()=>{const u=lsGet(AGE_KEY,0);if(u&&Date.now()-u<864e5)siKid();else siShow('si-1')});
 // under 13: the kid types their grown-up's email; a waiting invite is handed to that email, and the grown-up gets a sign-in link
@@ -1529,7 +1557,7 @@ $('si-kidf').addEventListener('submit',async e=>{e.preventDefault();const email=
   try{const p=lsGet(PEND_KEY,null);
     if(p&&p.invite){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/swf_invite_to_grownup',{method:'POST',headers:{...sbH,'Content-Type':'application/json'},body:JSON.stringify({p_token:p.invite,p_email:email})});
       if(!r.ok)p.passed=false;else p.passed=true}  // already passed on (e.g. tapping Send again) is fine: still send the link
-    await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});track('agegate_grownup','');
+    await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});track('agegate_grownup','');lsSet(KIDFLOW_KEY,1);
     $('si-email').value=email;$('si-to').textContent=email;siShow('si-2');
     $('si-msg').textContent='Sent! Ask them to type the code from the email here.'}
   catch(err){$('si-msg').textContent=err.message}finally{b.disabled=false}});

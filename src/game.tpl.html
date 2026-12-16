@@ -61,6 +61,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ed-grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
 .ed-grid .wide{grid-column:1/-1}
 .ed input[type=text],.ed select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid #c9b6f2;padding:0 10px;background:#fff;color:#2d1556}
+.ed-petrow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+.ed-petrow button{flex:none;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 6px 6px;min-width:74px;font-size:11px;line-height:1.1;background:#f1eaff;color:#2a1650;border-radius:14px;box-shadow:none}
+.ed-petrow canvas{width:56px;height:56px}
 .ed input[type=range]{width:100%;min-height:36px;accent-color:#ff6fb5}
 .ed input[type=color]{width:100%;min-height:44px;border:2px solid #c9b6f2;border-radius:12px;padding:2px;background:#fff}
 .ed-tip{font-weight:700;font-size:17px}
@@ -170,11 +173,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label class="ed-p wide">Hair length: <span id="ed-hlenv" style="font-weight:400"></span><input type="range" id="ed-hlen" min="0" max="100" step="5" value="0"></label>
 <label class="ed-p wide" id="ed-hstylerow">Long hair style<select id="ed-hstyle"><option value="straight">Straight</option><option value="wavy">Wavy</option><option value="curly">Curly</option><option value="braids">Braids</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option></select></label>
 </div>
+<div id="ed-pets"><p class="ed-small" style="margin:10px 0 4px">Start from a pet, then make it look like yours:</p><div class="ed-petrow" id="ed-dogs"></div><div class="ed-petrow" id="ed-cats"></div></div>
 <div class="ed-grid" id="ed-creature" style="margin-top:10px">
-<label>Ears<select id="ed-ears"><option value="">None</option><option value="pointy">Pointy</option><option value="floppy">Floppy</option><option value="bunny">Bunny</option><option value="round">Round</option><option value="fin">Horns</option></select></label>
+<label>Ears<select id="ed-ears"><option value="">None</option><option value="pointy">Pointy</option><option value="floppy">Floppy</option><option value="bunny">Bunny</option><option value="long">Long floppy</option><option value="fold">Folded</option><option value="fluffy">Poodle fluff</option><option value="round">Round</option><option value="fin">Horns</option></select></label>
 <label>Nose<select id="ed-snout"><option value="">None</option><option value="dog">Doggy</option><option value="cat">Kitty</option><option value="pig">Piggy</option><option value="bear">Bear</option><option value="beak">Beak</option></select></label>
 <label>Antennae<select id="ed-ant"><option value="">No</option><option value="1">Yes</option></select></label>
 <label>Third eye<select id="ed-eye3"><option value="">No</option><option value="1">Yes</option></select></label>
+<label>Markings<select id="ed-coat"><option value="">None</option><option value="tuxedo">Tuxedo</option><option value="tabby">Tabby stripes</option><option value="calico">Calico</option><option value="points">Siamese</option><option value="mask">Husky mask</option><option value="blaze">White blaze</option><option value="dots">Dalmatian dots</option><option value="patch">Eye patch</option></select></label>
+<label id="ed-coatcrow">Markings color<input type="color" id="ed-coatc" value="#ffffff"></label>
 <label class="wide">Spots<select id="ed-spots"><option value="">None</option><option value="dark">Dark spots</option><option value="light">Light spots</option></select></label>
 </div>
 <details class="ed-more"><summary>More options</summary>

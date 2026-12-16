@@ -100,10 +100,10 @@ const AGE_KEY='swf-u13';
 function siShow(step){['si-0','si-kid','si-1','si-2'].forEach(id=>$(id).hidden=id!==step)}
 function siOpen(){$('signin').hidden=false;$('si-msg').textContent='';
   const u=lsGet(AGE_KEY,0);
-  if(u&&Date.now()-u<864e5){siShow('si-kid');return}
+  if(u&&Date.now()-u<864e5){siKid();return}
   $('si-year').value='';siShow('si-0')}
 $('si-0').addEventListener('submit',e=>{e.preventDefault();const y=parseInt($('si-year').value,10);if(!y)return;
-  if(new Date().getFullYear()-y<13){try{localStorage.setItem(AGE_KEY,JSON.stringify(Date.now()))}catch(e){}track('agegate','');siShow('si-kid');return}
+  if(new Date().getFullYear()-y<13){try{localStorage.setItem(AGE_KEY,JSON.stringify(Date.now()))}catch(e){}track('agegate','');siKid();return}
   siShow('si-1');setTimeout(()=>{try{$('si-email').focus()}catch(e){}},50)});
 $('si-1').addEventListener('submit',async e=>{e.preventDefault();const email=$('si-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('si-msg').textContent='That doesn’t look like an email address.';return}
   const b=$('si-1').querySelector('button');b.disabled=true;$('si-msg').textContent='';
@@ -113,7 +113,19 @@ $('si-2').addEventListener('submit',async e=>{e.preventDefault();const code=$('s
   const b=$('si-2').querySelector('button[type=submit]');b.disabled=true;$('si-msg').textContent='';
   try{setAuth(await authCall('verify',{type:'email',email:$('si-email').value.trim(),token:code}));$('signin').hidden=true;$('si-code').value='';track('signin','');await afterSignIn()}
   catch(err){$('si-msg').textContent=/expired|invalid/i.test(err.message)?'That code didn’t work. Check it, or get a new one.':err.message}b.disabled=false});
-$('si-back').addEventListener('click',()=>siShow('si-1'));
+$('si-back').addEventListener('click',()=>{const u=lsGet(AGE_KEY,0);if(u&&Date.now()-u<864e5)siKid();else siShow('si-1')});
+// under 13: the kid types their grown-up's email; a waiting invite is handed to that email, and the grown-up gets a sign-in link
+function siKid(){siShow('si-kid');$('si-gemail').value='';const p=lsGet(PEND_KEY,null);$('si-kidinv').hidden=!(p&&p.invite)}
+$('si-kidf').addEventListener('submit',async e=>{e.preventDefault();const email=$('si-gemail').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$('si-msg').textContent='That doesn’t look like an email address.';return}
+  const b=$('si-kidf').querySelector('button');b.disabled=true;$('si-msg').textContent='';
+  try{const p=lsGet(PEND_KEY,null);
+    if(p&&p.invite){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/swf_invite_to_grownup',{method:'POST',headers:{...sbH,'Content-Type':'application/json'},body:JSON.stringify({p_token:p.invite,p_email:email})});
+      if(!r.ok)p.passed=false;else p.passed=true}  // already passed on (e.g. tapping Send again) is fine: still send the link
+    await authCall('otp?redirect_to='+encodeURIComponent(BASE),{email,create_user:true});track('agegate_grownup','');
+    $('si-email').value=email;$('si-to').textContent=email;siShow('si-2');
+    $('si-msg').textContent='Sent! Ask your grown-up to open the email and tap the link, on this device is easiest.'}
+  catch(err){$('si-msg').textContent=err.message}finally{b.disabled=false}});
 $('si-close').addEventListener('click',()=>$('signin').hidden=true);
 
 async function loadMe(){
@@ -191,6 +203,7 @@ function acRender(){
 }
 function inviteCard(inv){
   const c=el('div','card');c.appendChild(el('p',null,inv.from+' invited you to the pod “'+inv.pod+'”. Who’s joining?'));
+  if(inv.for_kid&&!(ME.players||[]).some(p=>p.kid))c.appendChild(el('p','ed-small','Your kid passed this invite to you. Add them under “Add a kid” below, then tick them here.'));
   const rows=(ME.players||[]).map(p=>{const j=el('input');j.type='checkbox';j.checked=!p.kid;const k=el('input');k.type='checkbox';
     const l1=el('label');l1.append(j,document.createTextNode(p.nick+' joins'));
     const l2=el('label');l2.style.marginLeft='26px';l2.style.fontSize='13px';l2.append(k,document.createTextNode('OK for people in this pod to make snoods of '+(p.kid?p.nick:'me')+'. You’ll approve each one.'));

@@ -13,7 +13,7 @@ Play it at **https://wills-htp.github.io/snoods-with-friends/** (GitHub Pages), 
 - **Reports:** any player can report a snood (mean or gross, it's of me without my OK, something else). It's hidden at once and goes to the host, who puts it back or removes it.
 - **Family view:** a grown-up sees every pod their players are in (with the OK-for-snoods switch), every snood their players made and every snood of them, and can remove any of it.
 - **Parent check:** when a kid player is playing, grown-up things (the account panel, approvals, invites, OK switches, starting, leaving or deleting a pod) ask for the email the account signs in with first. Three wrong tries locks it for 5 minutes.
-- **Age question:** signing in starts with "What year were you born?" Under 13 is told to ask a grown-up, and the device remembers that for a day. The year isn't stored or sent anywhere.
+- **Age question:** signing in starts with "What year were you born?" Under 13 is asked for a grown-up's email instead: any invite they opened goes to that grown-up, who gets a sign-in link and can add the kid as a player. The device remembers the answer for a day. The year isn't stored or sent anywhere.
 - **Stand-ins:** every pod starts full of animals, aliens or a mix. Each snood replaces one.
 - **Make a snood** from a photo (the photo never leaves the phone) or from scratch: a person, an animal or an alien.
 - **Lavender Boys:** the admin (set in `pods.sql`) can start a pod with the theme "The Lavender crew": the original crew, Gilles and the roof messages, plus the old Lavender-Snood high scores.

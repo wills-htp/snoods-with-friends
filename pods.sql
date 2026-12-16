@@ -137,7 +137,7 @@ create or replace function public.swf_me() returns json language sql stable secu
         'pods', coalesce((select json_agg(json_build_object('code', d.code, 'name', d.name) order by pp.joined_at)
                           from swf_pod_players pp join swf_pods d on d.code = pp.pod where pp.player = p.id), '[]'::json))
         order by p.is_kid, p.created_at) from swf_players p where p.account = auth.uid()), '[]'::json),
-    'invites', coalesce((select json_agg(json_build_object('token', i.token, 'pod', d.name, 'from', coalesce(f.nick, 'Someone')) order by i.created_at)
+    'invites', coalesce((select json_agg(json_build_object('token', i.token, 'pod', d.name, 'from', coalesce(f.nick, 'Someone'), 'for_kid', i.for_kid) order by i.created_at)
         from swf_invites i join swf_pods d on d.code = i.pod left join swf_players f on f.id = i.invited_by
         where i.status = 'pending' and lower(i.email) = lower(auth.email())), '[]'::json),
     'approvals', coalesce((select json_agg(json_build_object('id', s.id, 'pod', d.name, 'of', o.nick, 'by', coalesce(m.nick, 'Someone'), 'toon', s.toon) order by s.created_at)
@@ -401,6 +401,19 @@ begin
   if (select count(*) from swf_scores where player = p_player and created_at > now() - interval '1 hour') >= 40 then raise exception 'Slow down!'; end if;
   insert into swf_scores(pod, player, name, score, level) select p_code, p_player, nick, p_score, p_level from swf_players where id = p_player;
 end $$;
+
+-- A kid under 13 who opens an invite hands it to their grown-up's email. Anyone holding the
+-- invite link can do this once; after that only the grown-up can accept it.
+alter table public.swf_invites add column if not exists for_kid boolean not null default false;
+create or replace function public.swf_invite_to_grownup(p_token text, p_email text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  p_email := lower(trim(p_email));
+  if p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 200 then raise exception 'That doesn''t look like an email address'; end if;
+  update swf_invites set email = p_email, for_kid = true where token = p_token and status = 'pending' and not for_kid;
+  if not found then raise exception 'That invite can''t be passed on (it was used, or already passed on)'; end if;
+end $$;
+revoke all on function public.swf_invite_to_grownup(text,text) from public;
+grant execute on function public.swf_invite_to_grownup(text,text) to anon, authenticated;
 
 -- ---------- who can call what ----------
 do $$ declare f text; begin

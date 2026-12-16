@@ -66,6 +66,36 @@ function toonPath(g,shape){
   else if(shape==='thin'){g.moveTo(0,-50);g.bezierCurveTo(30,-50,30,-10,28,14);g.bezierCurveTo(26,40,14,54,0,54);g.bezierCurveTo(-14,54,-26,40,-28,14);g.bezierCurveTo(-30,-10,-30,-50,0,-50);g.closePath()}
   else g.arc(0,0,47,0,7);
 }
+// Long hair behind the head. hlen 0-100 (0 none, about 45 chin, 75 shoulders, 100 very long).
+// hstyle: straight, wavy, curly, braids, ponytail, pigtails, bun. 'afro' (a top style) adds a big round shape here.
+function backHair(g,t,INK){
+  const L=Math.max(0,Math.min(100,+t.hlen||0)),yb=Math.max(8,L*.88),st=t.hstyle||'straight',tie=t.accent&&t.accent!=='#ffffff'?t.accent:'#ff6fb5';
+  g.save();g.fillStyle=t.hc;g.strokeStyle=INK;g.lineWidth=3;
+  if(t.hair==='afro'){const pts=[];for(let i=0;i<=14;i++){const a=Math.PI*(.86+1.28*i/14);pts.push([Math.cos(a)*50,-14+Math.sin(a)*48,17])}
+    g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r,b);g.arc(a,b,r,0,7)}g.fill();g.stroke();g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r-3,b);g.arc(a,b,r-3,0,7)}g.fill();
+    g.beginPath();g.ellipse(0,-14,50,46,0,0,7);g.fill()}
+  if(L>0){
+    if(st==='straight'||st==='wavy'){
+      const side=sx=>{const pts=[];for(let y=-10;y<=yb;y+=6)pts.push([sx*(52+(st==='wavy'?5*Math.sin(y/7):0)+Math.min(4,y/20)),y]);return pts};
+      g.beginPath();g.moveTo(-26,-46);g.quadraticCurveTo(-52,-44,-52,-12);side(-1).forEach(q=>g.lineTo(q[0],q[1]));
+      g.quadraticCurveTo(-40,yb+6,-30,yb-2);g.quadraticCurveTo(0,Math.min(yb-14,44),30,yb-2);g.quadraticCurveTo(40,yb+6,side(1)[side(1).length-1][0],yb);
+      side(1).reverse().forEach(q=>g.lineTo(q[0],q[1]));g.quadraticCurveTo(52,-44,26,-46);g.closePath();g.fill();g.stroke();
+      g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=2;for(const sx of [-1,1])for(const dx of [6,13]){g.beginPath();g.moveTo(sx*(54-dx),-4);g.quadraticCurveTo(sx*(58-dx),yb*.5,sx*(52-dx),yb-4);g.stroke()}
+    }
+    if(st==='curly'){const pts=[];for(let y=-12;y<=yb;y+=12)for(const sx of [-1,1]){pts.push([sx*48,y,13]);pts.push([sx*58,y+6,10])}
+      g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r,b);g.arc(a,b,r,0,7)}g.fill();g.stroke();g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r-3,b);g.arc(a,b,r-3,0,7)}g.fill()}
+    if(st==='braids')for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*44,-14,13,20,0,0,7);g.fill();g.stroke();
+      for(let y=4;y<yb;y+=11){g.beginPath();g.ellipse(sx*(47+(y/11%2?2:-2)),y,8,7.5,sx*.5,0,7);g.fill();g.stroke()}
+      g.fillStyle=tie;g.beginPath();g.roundRect(sx*47-6,yb-2,12,6,2);g.fill();g.stroke();g.fillStyle=t.hc;g.beginPath();g.moveTo(sx*47-5,yb+4);g.lineTo(sx*47,yb+14);g.lineTo(sx*47+5,yb+4);g.closePath();g.fill();g.stroke()}
+    if(st==='ponytail'){const e=Math.max(10,yb);g.beginPath();g.moveTo(30,-44);g.bezierCurveTo(70,-40,70,e*.4,58,e);g.quadraticCurveTo(52,e+10,46,e-4);g.bezierCurveTo(54,e*.4,48,-14,36,-26);g.closePath();g.fill();g.stroke();
+      g.fillStyle=tie;g.beginPath();g.arc(38,-38,6,0,7);g.fill();g.stroke()}
+    if(st==='pigtails')for(const sx of [-1,1]){const e=Math.max(4,yb*.85);g.beginPath();g.moveTo(sx*38,-30);g.bezierCurveTo(sx*76,-30,sx*74,e*.5,sx*64,e);g.quadraticCurveTo(sx*58,e+9,sx*54,e-2);g.bezierCurveTo(sx*60,e*.4,sx*56,-10,sx*40,-14);g.closePath();g.fill();g.stroke();
+      g.fillStyle=tie;g.beginPath();g.arc(sx*42,-24,6,0,7);g.fill();g.stroke();g.fillStyle=t.hc}
+    if(st==='bun'){g.beginPath();g.arc(0,-60,17,0,7);g.fill();g.stroke();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;g.beginPath();g.arc(0,-60,10,3.6,5.8);g.stroke();
+      g.fillStyle=tie;g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.roundRect(-11,-48,22,6,3);g.fill();g.stroke()}
+  }
+  g.restore();
+}
 // Animal and alien parts. kind: 'animal' or 'alien'.
 // ears: pointy, floppy, bunny, round, fin | snout: dog, cat, pig, beak, bear | antennae, eye3, spots: extra bits
 function creatureBack(g,t,base,acc,INK){
@@ -102,9 +132,11 @@ function drawToon(g,x,y,size,t){
   if(acc==='rainbow'){const rg=g.createLinearGradient(-50,-50,50,50);['#ff4d6d','#ff9f1c','#ffe14d','#4dd97a','#4db8ff','#9b6bff'].forEach((c,i)=>rg.addColorStop(i/5,c));acc=rg}
   if(t.face)g.scale(.9,.9);
   // long hair behind
+  if(!t.kind&&(t.hlen>0||t.hair==='afro'))backHair(g,t,INK);
   if(t.hair==='medwavy'){g.fillStyle=t.hc;g.strokeStyle=INK;g.lineWidth=3;for(const [a,b,r] of [[-44,-6,14],[-48,12,14],[-44,28,12],[44,-6,14],[48,12,14],[44,28,12]]){g.beginPath();g.arc(a,b,r,0,7);g.fill();g.stroke()}}
   if(t.hair==='long'||t.hair==='longwavy'){g.fillStyle=t.hc;for(const [a,b,r] of [[-44,-4,15],[-50,16,16],[-48,36,15],[-40,52,13],[44,-4,15],[50,16,16],[48,36,15],[40,52,13]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}}
-  if(t.face&&!t.kind){for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*({thin:31,oval:35,pill:34,octagon:54,squircle:50,chisel:47,rect:42}[t.shape]||46),4,8,12,0,0,7);g.fillStyle=t.earc||acc||shade(base,-.08);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}
+  const earsHidden=t.hair==='afro'||(t.hlen>=25&&['straight','wavy','curly',undefined,''].includes(t.hstyle));
+  if(t.face&&!t.kind&&!earsHidden){for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*({thin:31,oval:35,pill:34,octagon:54,squircle:50,chisel:47,rect:42}[t.shape]||46),4,8,12,0,0,7);g.fillStyle=t.earc||acc||shade(base,-.08);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}
   if(t.kind)creatureBack(g,t,base,acc,INK);
   // body
   toonPath(g,t.shape);
@@ -173,6 +205,10 @@ function drawToon(g,x,y,size,t){
       g.strokeStyle=INK;g.lineWidth=9;g.beginPath();g.moveTo(-40,y0);g.bezierCurveTo(-26,y1,14,y1-4,40,y2);g.stroke();
       g.strokeStyle=t.hc;g.lineWidth=5.5;g.beginPath();g.moveTo(-40,y0);g.bezierCurveTo(-26,y1,14,y1-4,40,y2);g.stroke()}
     g.strokeStyle=INK;g.lineWidth=3}
+  if(t.hair==='bangs'&&!t.hat){g.beginPath();g.moveTo(-39,-12);g.quadraticCurveTo(-41,-54,0,-53);g.quadraticCurveTo(41,-54,39,-12);
+    for(const [x,y] of [[33,-24],[25,-30],[16,-27],[7,-31],[-2,-27],[-11,-31],[-20,-27],[-28,-31],[-34,-24]])g.lineTo(x,y);g.closePath();g.fill();g.stroke()}
+  if(t.hair==='middle'&&!t.hat){for(const sx of [-1,1]){g.beginPath();g.moveTo(sx*2,-51);g.quadraticCurveTo(sx*40,-54,sx*41,-10);g.quadraticCurveTo(sx*34,-32,sx*4,-43);g.closePath();g.fill();g.stroke()}}
+  if(t.hair==='afro'&&!t.hat)blobs([[-30,-36,12],[-16,-46,13],[0,-50,13],[16,-46,13],[30,-36,12],[-38,-22,10],[38,-22,10]]);
   if(t.hair==='curly')blobs([[-30,-36,11],[-16,-46,12],[0,-50,12],[16,-46,12],[30,-36,11],[-38,-22,9],[38,-22,9]]);
   if(t.hair==='short'&&!t.hat){g.beginPath();g.moveTo(-38,-22);g.quadraticCurveTo(-36,-54,0,-52);g.quadraticCurveTo(36,-54,38,-22);g.quadraticCurveTo(20,-36,0,-34);g.quadraticCurveTo(-20,-36,-38,-22);g.fill();g.stroke()}
   if(t.hair==='side'&&!t.hat){g.beginPath();g.moveTo(-40,-16);g.quadraticCurveTo(-42,-52,4,-50);g.quadraticCurveTo(40,-48,40,-20);g.quadraticCurveTo(14,-40,-14,-28);g.quadraticCurveTo(-30,-22,-40,-16);g.fill();g.stroke()}

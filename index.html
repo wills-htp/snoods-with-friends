@@ -61,6 +61,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ed-grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
 .ed-grid .wide{grid-column:1/-1}
 .ed input[type=text],.ed select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid #c9b6f2;padding:0 10px;background:#fff;color:#2d1556}
+.ed input[type=range]{width:100%;min-height:36px;accent-color:#ff6fb5}
 .ed input[type=color]{width:100%;min-height:44px;border:2px solid #c9b6f2;border-radius:12px;padding:2px;background:#fff}
 .ed-tip{font-weight:700;font-size:17px}
 .ed-small{font-size:13px;opacity:.75;margin:12px 0 0}
@@ -164,6 +165,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label class="wide" id="ed-whorow">Who is it?<select id="ed-who"></select><small id="ed-whonote" style="font-weight:400"></small></label>
 <label>Face color<input type="color" id="ed-face"></label>
 <label>Trim color<input type="color" id="ed-accent"></label>
+<label class="ed-p">Hair on top<select id="ed-hair"><option value="short">Short</option><option value="side">Side part</option><option value="middle">Middle part</option><option value="bangs">Bangs</option><option value="curly">Curly</option><option value="afro">Afro</option><option value="wavy">Wavy</option><option value="swept">Tall, swept up</option><option value="tousled">Messy</option><option value="bowl">Bowl cut</option><option value="crop">Buzz</option><option value="bald">Bald</option></select></label>
+<label class="ed-p">Hair color<input type="color" id="ed-hc"></label>
+<label class="ed-p wide">Hair length: <span id="ed-hlenv" style="font-weight:400"></span><input type="range" id="ed-hlen" min="0" max="100" step="5" value="0"></label>
+<label class="ed-p wide" id="ed-hstylerow">Long hair style<select id="ed-hstyle"><option value="straight">Straight</option><option value="wavy">Wavy</option><option value="curly">Curly</option><option value="braids">Braids</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option></select></label>
 </div>
 <div class="ed-grid" id="ed-creature" style="margin-top:10px">
 <label>Ears<select id="ed-ears"><option value="">None</option><option value="pointy">Pointy</option><option value="floppy">Floppy</option><option value="bunny">Bunny</option><option value="round">Round</option><option value="fin">Horns</option></select></label>
@@ -177,8 +182,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label class="wide">Face shape<select id="ed-shape"><option value="oval">Long oval</option><option value="thin">Thin</option><option value="egg">Egg</option><option value="pill">Pill</option><option value="squircle">Wide square</option><option value="chisel">Chiseled</option><option value="octagon">Octagon</option><option value="shield">Shield</option><option value="bell">Bell</option><option value="blob">Round</option><option value="scallop">Wiggly</option></select></label>
 <label>Eyes<select id="ed-eyes"><option value="happy">Happy</option><option value="normal">Normal</option><option value="calm">Sleepy</option><option value="wide">Big</option><option value="squint">Squinty</option></select></label>
 <label>Mouth<select id="ed-mouth"><option value="grin">Big grin</option><option value="smile">Smile</option><option value="toothy">Toothy</option><option value="smirk">Smirk</option><option value="open">Laughing</option><option value="oh">Oh!</option><option value="tongue">Tongue out</option><option value="flat">Meh</option></select></label>
-<label class="ed-p">Hair<select id="ed-hair"><option value="short">Short</option><option value="swept">Tall, swept up</option><option value="crop">Buzz</option><option value="side">Side part</option><option value="curly">Curly</option><option value="wavy">Wavy</option><option value="medwavy">Medium wavy</option><option value="long">Long</option><option value="tousled">Messy</option><option value="bald">Bald</option></select></label>
-<label class="ed-p">Hair color<input type="color" id="ed-hc"></label>
 <label class="ed-p">Beard<select id="ed-facial"><option value="">None</option><option value="stubble">Stubble</option><option value="mustache">Mustache</option><option value="goatee">Goatee</option><option value="beard">Beard</option><option value="bigbeard">Big beard</option><option value="longbeard">Long beard</option></select></label>
 <label class="ed-p">Beard color<input type="color" id="ed-fc"></label>
 <label class="wide">Glasses<select id="ed-glasses"><option value="">None</option><option value="round">Round</option><option value="rect">Rectangle</option><option value="thick">Thick frames</option><option value="sun">Sunglasses</option></select></label>
@@ -305,6 +308,36 @@ function toonPath(g,shape){
   else if(shape==='thin'){g.moveTo(0,-50);g.bezierCurveTo(30,-50,30,-10,28,14);g.bezierCurveTo(26,40,14,54,0,54);g.bezierCurveTo(-14,54,-26,40,-28,14);g.bezierCurveTo(-30,-10,-30,-50,0,-50);g.closePath()}
   else g.arc(0,0,47,0,7);
 }
+// Long hair behind the head. hlen 0-100 (0 none, about 45 chin, 75 shoulders, 100 very long).
+// hstyle: straight, wavy, curly, braids, ponytail, pigtails, bun. 'afro' (a top style) adds a big round shape here.
+function backHair(g,t,INK){
+  const L=Math.max(0,Math.min(100,+t.hlen||0)),yb=Math.max(8,L*.88),st=t.hstyle||'straight',tie=t.accent&&t.accent!=='#ffffff'?t.accent:'#ff6fb5';
+  g.save();g.fillStyle=t.hc;g.strokeStyle=INK;g.lineWidth=3;
+  if(t.hair==='afro'){const pts=[];for(let i=0;i<=14;i++){const a=Math.PI*(.86+1.28*i/14);pts.push([Math.cos(a)*50,-14+Math.sin(a)*48,17])}
+    g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r,b);g.arc(a,b,r,0,7)}g.fill();g.stroke();g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r-3,b);g.arc(a,b,r-3,0,7)}g.fill();
+    g.beginPath();g.ellipse(0,-14,50,46,0,0,7);g.fill()}
+  if(L>0){
+    if(st==='straight'||st==='wavy'){
+      const side=sx=>{const pts=[];for(let y=-10;y<=yb;y+=6)pts.push([sx*(52+(st==='wavy'?5*Math.sin(y/7):0)+Math.min(4,y/20)),y]);return pts};
+      g.beginPath();g.moveTo(-26,-46);g.quadraticCurveTo(-52,-44,-52,-12);side(-1).forEach(q=>g.lineTo(q[0],q[1]));
+      g.quadraticCurveTo(-40,yb+6,-30,yb-2);g.quadraticCurveTo(0,Math.min(yb-14,44),30,yb-2);g.quadraticCurveTo(40,yb+6,side(1)[side(1).length-1][0],yb);
+      side(1).reverse().forEach(q=>g.lineTo(q[0],q[1]));g.quadraticCurveTo(52,-44,26,-46);g.closePath();g.fill();g.stroke();
+      g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=2;for(const sx of [-1,1])for(const dx of [6,13]){g.beginPath();g.moveTo(sx*(54-dx),-4);g.quadraticCurveTo(sx*(58-dx),yb*.5,sx*(52-dx),yb-4);g.stroke()}
+    }
+    if(st==='curly'){const pts=[];for(let y=-12;y<=yb;y+=12)for(const sx of [-1,1]){pts.push([sx*48,y,13]);pts.push([sx*58,y+6,10])}
+      g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r,b);g.arc(a,b,r,0,7)}g.fill();g.stroke();g.beginPath();for(const [a,b,r] of pts){g.moveTo(a+r-3,b);g.arc(a,b,r-3,0,7)}g.fill()}
+    if(st==='braids')for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*44,-14,13,20,0,0,7);g.fill();g.stroke();
+      for(let y=4;y<yb;y+=11){g.beginPath();g.ellipse(sx*(47+(y/11%2?2:-2)),y,8,7.5,sx*.5,0,7);g.fill();g.stroke()}
+      g.fillStyle=tie;g.beginPath();g.roundRect(sx*47-6,yb-2,12,6,2);g.fill();g.stroke();g.fillStyle=t.hc;g.beginPath();g.moveTo(sx*47-5,yb+4);g.lineTo(sx*47,yb+14);g.lineTo(sx*47+5,yb+4);g.closePath();g.fill();g.stroke()}
+    if(st==='ponytail'){const e=Math.max(10,yb);g.beginPath();g.moveTo(30,-44);g.bezierCurveTo(70,-40,70,e*.4,58,e);g.quadraticCurveTo(52,e+10,46,e-4);g.bezierCurveTo(54,e*.4,48,-14,36,-26);g.closePath();g.fill();g.stroke();
+      g.fillStyle=tie;g.beginPath();g.arc(38,-38,6,0,7);g.fill();g.stroke()}
+    if(st==='pigtails')for(const sx of [-1,1]){const e=Math.max(4,yb*.85);g.beginPath();g.moveTo(sx*38,-30);g.bezierCurveTo(sx*76,-30,sx*74,e*.5,sx*64,e);g.quadraticCurveTo(sx*58,e+9,sx*54,e-2);g.bezierCurveTo(sx*60,e*.4,sx*56,-10,sx*40,-14);g.closePath();g.fill();g.stroke();
+      g.fillStyle=tie;g.beginPath();g.arc(sx*42,-24,6,0,7);g.fill();g.stroke();g.fillStyle=t.hc}
+    if(st==='bun'){g.beginPath();g.arc(0,-60,17,0,7);g.fill();g.stroke();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;g.beginPath();g.arc(0,-60,10,3.6,5.8);g.stroke();
+      g.fillStyle=tie;g.strokeStyle=INK;g.lineWidth=2.5;g.beginPath();g.roundRect(-11,-48,22,6,3);g.fill();g.stroke()}
+  }
+  g.restore();
+}
 // Animal and alien parts. kind: 'animal' or 'alien'.
 // ears: pointy, floppy, bunny, round, fin | snout: dog, cat, pig, beak, bear | antennae, eye3, spots: extra bits
 function creatureBack(g,t,base,acc,INK){
@@ -341,9 +374,11 @@ function drawToon(g,x,y,size,t){
   if(acc==='rainbow'){const rg=g.createLinearGradient(-50,-50,50,50);['#ff4d6d','#ff9f1c','#ffe14d','#4dd97a','#4db8ff','#9b6bff'].forEach((c,i)=>rg.addColorStop(i/5,c));acc=rg}
   if(t.face)g.scale(.9,.9);
   // long hair behind
+  if(!t.kind&&(t.hlen>0||t.hair==='afro'))backHair(g,t,INK);
   if(t.hair==='medwavy'){g.fillStyle=t.hc;g.strokeStyle=INK;g.lineWidth=3;for(const [a,b,r] of [[-44,-6,14],[-48,12,14],[-44,28,12],[44,-6,14],[48,12,14],[44,28,12]]){g.beginPath();g.arc(a,b,r,0,7);g.fill();g.stroke()}}
   if(t.hair==='long'||t.hair==='longwavy'){g.fillStyle=t.hc;for(const [a,b,r] of [[-44,-4,15],[-50,16,16],[-48,36,15],[-40,52,13],[44,-4,15],[50,16,16],[48,36,15],[40,52,13]]){g.beginPath();g.arc(a,b,r,0,7);g.fill()}}
-  if(t.face&&!t.kind){for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*({thin:31,oval:35,pill:34,octagon:54,squircle:50,chisel:47,rect:42}[t.shape]||46),4,8,12,0,0,7);g.fillStyle=t.earc||acc||shade(base,-.08);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}
+  const earsHidden=t.hair==='afro'||(t.hlen>=25&&['straight','wavy','curly',undefined,''].includes(t.hstyle));
+  if(t.face&&!t.kind&&!earsHidden){for(const sx of [-1,1]){g.beginPath();g.ellipse(sx*({thin:31,oval:35,pill:34,octagon:54,squircle:50,chisel:47,rect:42}[t.shape]||46),4,8,12,0,0,7);g.fillStyle=t.earc||acc||shade(base,-.08);g.fill();g.lineWidth=4;g.strokeStyle=INK;g.stroke()}}
   if(t.kind)creatureBack(g,t,base,acc,INK);
   // body
   toonPath(g,t.shape);
@@ -412,6 +447,10 @@ function drawToon(g,x,y,size,t){
       g.strokeStyle=INK;g.lineWidth=9;g.beginPath();g.moveTo(-40,y0);g.bezierCurveTo(-26,y1,14,y1-4,40,y2);g.stroke();
       g.strokeStyle=t.hc;g.lineWidth=5.5;g.beginPath();g.moveTo(-40,y0);g.bezierCurveTo(-26,y1,14,y1-4,40,y2);g.stroke()}
     g.strokeStyle=INK;g.lineWidth=3}
+  if(t.hair==='bangs'&&!t.hat){g.beginPath();g.moveTo(-39,-12);g.quadraticCurveTo(-41,-54,0,-53);g.quadraticCurveTo(41,-54,39,-12);
+    for(const [x,y] of [[33,-24],[25,-30],[16,-27],[7,-31],[-2,-27],[-11,-31],[-20,-27],[-28,-31],[-34,-24]])g.lineTo(x,y);g.closePath();g.fill();g.stroke()}
+  if(t.hair==='middle'&&!t.hat){for(const sx of [-1,1]){g.beginPath();g.moveTo(sx*2,-51);g.quadraticCurveTo(sx*40,-54,sx*41,-10);g.quadraticCurveTo(sx*34,-32,sx*4,-43);g.closePath();g.fill();g.stroke()}}
+  if(t.hair==='afro'&&!t.hat)blobs([[-30,-36,12],[-16,-46,13],[0,-50,13],[16,-46,13],[30,-36,12],[-38,-22,10],[38,-22,10]]);
   if(t.hair==='curly')blobs([[-30,-36,11],[-16,-46,12],[0,-50,12],[16,-46,12],[30,-36,11],[-38,-22,9],[38,-22,9]]);
   if(t.hair==='short'&&!t.hat){g.beginPath();g.moveTo(-38,-22);g.quadraticCurveTo(-36,-54,0,-52);g.quadraticCurveTo(36,-54,38,-22);g.quadraticCurveTo(20,-36,0,-34);g.quadraticCurveTo(-20,-36,-38,-22);g.fill();g.stroke()}
   if(t.hair==='side'&&!t.hat){g.beginPath();g.moveTo(-40,-16);g.quadraticCurveTo(-42,-52,4,-50);g.quadraticCurveTo(40,-48,40,-20);g.quadraticCurveTo(14,-40,-14,-28);g.quadraticCurveTo(-30,-22,-40,-16);g.fill();g.stroke()}
@@ -1072,7 +1111,8 @@ function frClean(f){
   if(kind){Object.assign(t,{kind,hair:'none',noBrow:true,ears:pick(f.ears,['','pointy','floppy','bunny','round','fin'],''),snout:pick(f.snout,['','dog','cat','pig','bear','beak'],''),
     antennae:!!f.antennae,eye3:!!f.eye3,spots:col(f.spots,''),earc:col(f.earc,undefined),earIn:col(f.earIn,undefined),snoutc:col(f.snoutc,undefined),antc:col(f.antc,undefined)});
     if(f.pattern==='metal')t.pattern='metal';return t}
-  return Object.assign(t,{hair:pick(f.hair,['short','blondshort','long','curly','bald','buzz','crop','side','wavy','medwavy','tousled','swept'],'short'),hc:col(f.hc,'#3a2a1e'),
+  return Object.assign(t,{hair:pick(f.hair,['short','blondshort','long','curly','bald','buzz','crop','side','wavy','medwavy','tousled','swept','bangs','middle','afro','bowl'],'short'),hc:col(f.hc,'#3a2a1e'),
+    hlen:Math.max(0,Math.min(100,Math.round(+f.hlen||0))),hstyle:pick(f.hstyle,['straight','wavy','curly','braids','ponytail','pigtails','bun'],'straight'),
     facial:pick(f.facial==='longbeard'?'bigbeard':f.facial,['','stubble','mustache','goatee','beard','bigbeard'],''),beardLen:f.facial==='longbeard'?80:f.facial==='bigbeard'?66:undefined,fc:col(f.fc,'#3a2a1e'),
     browW:5,brow:col(f.brow,'#2a1f18')});
 }
@@ -1174,7 +1214,7 @@ function frMeasure(){
   if(hairTop!=null){const a=hairTop+.25,sideL=grid(a,a,-1.7,-1.5,3),sideR=grid(a,a,1.5,1.7,3);
     const seen=[sideL,sideR].filter(g=>g.length),bgLike=seen.filter(g=>cdist(medC(g),hc)<60).length;if(!seen.length||bgLike===seen.length)hairTop=null}
   const hairH=hairTop!=null?-(hairTop):0;
-  r.hair=bald?'bald':longHair?'long':hairH>=2.25?'swept':'crop';
+  r.hair=bald?'bald':longHair?'middle':hairH>=2.25?'swept':'crop';r.hlen=longHair?70:0;r.hstyle='straight';
   // beard: darkness of chin, jaw, cheeks and lip area compared with the upper cheeks
   const chin=region(grid(len*.82,len*1.0,-.3,.3)),jaw=region(grid(len*.6,len*.85,.45,.75).concat(grid(len*.6,len*.85,-.75,-.45)));
   const st=region(grid(len*.38,len*.46,-.3,.3)),ch=region(grid(len*.5,len*.65,.4,.7).concat(grid(len*.5,len*.65,-.7,-.4)));
@@ -1222,7 +1262,9 @@ function frMeasure(){
 function frFill(r){
   const v=(id,x,d)=>{$(id).value=x==null?d:x};
   v('ed-kind',r.kind,'');v('ed-name',r.name,'');v('ed-face',r.face,'#ff6fb5');v('ed-accent',r.accent,'#ffffff');v('ed-shape',r.shape,'egg');
-  v('ed-hair',r.hair==='none'?'short':r.hair,'short');v('ed-hc',r.hc,'#3a2a1e');v('ed-facial',r.facial,'');v('ed-fc',r.fc,'#3a2a1e');v('ed-glasses',r.glasses,'');
+  // older recipes had length baked into the style
+  if(['long','longwavy','medwavy'].includes(r.hair)&&r.hlen==null)r={...r,hlen:r.hair==='medwavy'?45:75,hstyle:r.hair==='long'?'straight':'wavy',hair:'middle'};
+  v('ed-hair',r.hair==='none'?'short':r.hair,'short');v('ed-hlen',r.hlen,0);v('ed-hstyle',r.hstyle,'straight');v('ed-hc',r.hc,'#3a2a1e');v('ed-facial',r.facial,'');v('ed-fc',r.fc,'#3a2a1e');v('ed-glasses',r.glasses,'');
   v('ed-hat',r.hat,'');v('ed-hatc',r.hatc,'#1d1d22');v('ed-mouth',r.mouth,'grin');v('ed-eyes',r.eyes,'happy');
   v('ed-ears',r.ears,'');v('ed-snout',r.snout,'');$('ed-ant').value=r.antennae?'1':'';$('ed-eye3').value=r.eye3?'1':'';
   $('ed-spots').value=r.spots?(lum(hexRGB(r.spots))<lum(hexRGB(r.face||'#888888'))?'dark':'light'):'';
@@ -1238,7 +1280,7 @@ function frWhoNote(){const p=(POD&&POD.players||[]).find(x=>x.id===$('ed-who').v
   $('ed-whonote').textContent=p&&!p.mine?'It goes to '+p.nick+' to approve before it’s in the game.':'People not in the pod can’t be made into snoods.'}
 $('ed-who').addEventListener('input',frWhoNote);
 function frKindUI(){const k=$('ed-kind').value;$('ed-namerow').hidden=!k;$('ed-whorow').hidden=!!k;if(!k)frWho();$('ed-creature').hidden=!k;$('ed-quickp').hidden=!!k;$('ed-quickc').hidden=!k;
-  document.querySelectorAll('#ed-tune .ed-p').forEach(el=>el.hidden=!!k);$('ed-hatcrow').hidden=!$('ed-hat').value;
+  document.querySelectorAll('#ed-tune .ed-p').forEach(el=>el.hidden=!!k);frHairUI();$('ed-hatcrow').hidden=!$('ed-hat').value;
 }
 function frRead(){
   const k=$('ed-kind').value,face=$('ed-face').value,base={name:$('ed-name').value.trim()||(k?'Buddy':'Friend'),kind:k,face,accent:$('ed-accent').value,shape:$('ed-shape').value,
@@ -1246,7 +1288,7 @@ function frRead(){
   if(k){const sp=$('ed-spots').value,x=ED.extra||{};
     return {...base,ears:$('ed-ears').value,snout:$('ed-snout').value,antennae:!!$('ed-ant').value,eye3:!!$('ed-eye3').value,
       spots:sp?shade(face,sp==='dark'?-.35:.55).replace(/rgb\((\d+),(\d+),(\d+)\)/,(m,a,b,c)=>toHex([+a,+b,+c])):'',earc:x.earc,earIn:x.earIn,snoutc:x.snoutc,antc:x.antc,pattern:x.pattern}}
-  return {...base,hair:$('ed-hair').value,hc:$('ed-hc').value,facial:$('ed-facial').value,fc:$('ed-fc').value,brow:$('ed-hair').value==='bald'?$('ed-fc').value:$('ed-hc').value}}
+  return {...base,hair:$('ed-hair').value,hc:$('ed-hc').value,hlen:+$('ed-hlen').value,hstyle:$('ed-hstyle').value,facial:$('ed-facial').value,fc:$('ed-fc').value,brow:$('ed-hair').value==='bald'?$('ed-fc').value:$('ed-hc').value}}
 // design from scratch: start from a random stand-in (animal/alien) or a plain face (person), then tweak
 function frNew(kind){
   const pool=kind?THEMES[kind==='animal'?'animals':'aliens'].list:null,fams=FAMS.map(f=>toHex(f.c));
@@ -1262,20 +1304,24 @@ $('ed-kind').addEventListener('input',()=>{const k=$('ed-kind').value;if(k&&!$('
 function frPreview(){const c=$('ed-prev'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);drawToon(g,c.width/2,c.height/2+6,c.width*.62,frClean(frRead()))}
 document.querySelectorAll('#ed-tune input,#ed-tune select').forEach(el=>el.addEventListener('input',()=>{if(el.id==='ed-face'||el.id==='ed-accent')ED.extra={...(ED.extra||{}),earc:undefined,earIn:undefined,snoutc:undefined};$('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
 const QCYCLE={hat:['ed-hat',['','cap','knit','beret']],beard:['ed-facial',['','stubble','beard','bigbeard','longbeard']],glasses:['ed-glasses',['','round','rect','thick','sun']]};
-const HAIRLEN=['bald','crop','short','side','wavy','medwavy','long'];
+const HLEN=[[0,'none'],[1,'ear length'],[30,'chin length'],[55,'shoulder length'],[80,'long'],[95,'very long']];
+function frHairUI(){const L=+$('ed-hlen').value;$('ed-hlenv').textContent=HLEN.filter(h=>L>=h[0]).pop()[1];$('ed-hstylerow').hidden=!!$('ed-kind').value||L===0}
 function frQuickLabels(){
   const hat=$('ed-hat').value,fac=$('ed-facial').value,gl=$('ed-glasses').value,hr=$('ed-hair').value;
   const lab={hat:hat?({cap:'Hat: cap',knit:'Hat: knit',beret:'Hat: beret'})[hat]:'Add hat',beard:fac&&fac!=='mustache'?({stubble:'Beard: stubble',beard:'Beard: full',bigbeard:'Beard: big',longbeard:'Beard: long',goatee:'Beard: goatee'})[fac]:'Add beard',
     stache:fac==='mustache'?'Remove mustache':'Add mustache',glasses:gl?({round:'Glasses: round',rect:'Glasses: rectangle',thick:'Glasses: thick',sun:'Sunglasses'})[gl]:'Add glasses'};
   document.querySelectorAll('.ed-quick button').forEach(b=>{const q=b.dataset.q;if(lab[q])b.textContent=lab[q];
     b.classList.toggle('on',(q==='hat'&&!!hat)||(q==='beard'&&!!fac&&fac!=='mustache')||(q==='stache'&&fac==='mustache')||(q==='glasses'&&!!gl))});
-  document.querySelector('.ed-quick [data-q=longer]').disabled=hr==='long';document.querySelector('.ed-quick [data-q=shorter]').disabled=hr==='bald';
+  const L=+$('ed-hlen').value;document.querySelector('.ed-quick [data-q=longer]').disabled=L>=100;document.querySelector('.ed-quick [data-q=shorter]').disabled=hr==='bald'&&!L;frHairUI();
 }
 document.querySelectorAll('.ed-quick button').forEach(b=>b.addEventListener('click',()=>{
   const q=b.dataset.q;
   if(QCYCLE[q]){const [id,list]=QCYCLE[q],el=$(id);let i=list.indexOf(el.value);el.value=list[(i+1)%list.length]}
   else if(q==='stache'){$('ed-facial').value=$('ed-facial').value==='mustache'?'':'mustache'}
-  else{const el=$('ed-hair');let i=HAIRLEN.indexOf(el.value);if(i<0)i=2;el.value=HAIRLEN[Math.max(0,Math.min(HAIRLEN.length-1,i+(q==='longer'?1:-1)))]}
+  else{// longer: grow out a buzz or bald first, then add length; shorter: take length off, then crop, buzz, bald
+    const h=$('ed-hair'),len=$('ed-hlen'),L=+len.value;
+    if(q==='longer'){if(['bald','crop'].includes(h.value))h.value=h.value==='bald'?'crop':'short';else len.value=Math.min(100,L+20)}
+    else{if(L>0)len.value=Math.max(0,L-20);else h.value=h.value==='crop'?'bald':'crop'}}
   if(q==='hat'&&$('ed-hat').value&&$('ed-hatc').value==='#1d1d22'&&ED.rec&&ED.rec.hatc)$('ed-hatc').value=ED.rec.hatc;
   $('ed-hatcrow').hidden=!$('ed-hat').value;frPreview();frQuickLabels()}));
 $('ed-save').addEventListener('click',async()=>{

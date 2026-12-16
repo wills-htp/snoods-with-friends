@@ -61,6 +61,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ed-grid label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
 .ed-grid .wide{grid-column:1/-1}
 .ed input[type=text],.ed select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:2px solid #c9b6f2;padding:0 10px;background:#fff;color:#2d1556}
+.ed input[type=range]{width:100%;min-height:36px;accent-color:#ff6fb5}
 .ed input[type=color]{width:100%;min-height:44px;border:2px solid #c9b6f2;border-radius:12px;padding:2px;background:#fff}
 .ed-tip{font-weight:700;font-size:17px}
 .ed-small{font-size:13px;opacity:.75;margin:12px 0 0}
@@ -164,6 +165,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label class="wide" id="ed-whorow">Who is it?<select id="ed-who"></select><small id="ed-whonote" style="font-weight:400"></small></label>
 <label>Face color<input type="color" id="ed-face"></label>
 <label>Trim color<input type="color" id="ed-accent"></label>
+<label class="ed-p">Hair on top<select id="ed-hair"><option value="short">Short</option><option value="side">Side part</option><option value="middle">Middle part</option><option value="bangs">Bangs</option><option value="curly">Curly</option><option value="afro">Afro</option><option value="wavy">Wavy</option><option value="swept">Tall, swept up</option><option value="tousled">Messy</option><option value="bowl">Bowl cut</option><option value="crop">Buzz</option><option value="bald">Bald</option></select></label>
+<label class="ed-p">Hair color<input type="color" id="ed-hc"></label>
+<label class="ed-p wide">Hair length: <span id="ed-hlenv" style="font-weight:400"></span><input type="range" id="ed-hlen" min="0" max="100" step="5" value="0"></label>
+<label class="ed-p wide" id="ed-hstylerow">Long hair style<select id="ed-hstyle"><option value="straight">Straight</option><option value="wavy">Wavy</option><option value="curly">Curly</option><option value="braids">Braids</option><option value="ponytail">Ponytail</option><option value="pigtails">Pigtails</option><option value="bun">Bun</option></select></label>
 </div>
 <div class="ed-grid" id="ed-creature" style="margin-top:10px">
 <label>Ears<select id="ed-ears"><option value="">None</option><option value="pointy">Pointy</option><option value="floppy">Floppy</option><option value="bunny">Bunny</option><option value="round">Round</option><option value="fin">Horns</option></select></label>
@@ -177,8 +182,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <label class="wide">Face shape<select id="ed-shape"><option value="oval">Long oval</option><option value="thin">Thin</option><option value="egg">Egg</option><option value="pill">Pill</option><option value="squircle">Wide square</option><option value="chisel">Chiseled</option><option value="octagon">Octagon</option><option value="shield">Shield</option><option value="bell">Bell</option><option value="blob">Round</option><option value="scallop">Wiggly</option></select></label>
 <label>Eyes<select id="ed-eyes"><option value="happy">Happy</option><option value="normal">Normal</option><option value="calm">Sleepy</option><option value="wide">Big</option><option value="squint">Squinty</option></select></label>
 <label>Mouth<select id="ed-mouth"><option value="grin">Big grin</option><option value="smile">Smile</option><option value="toothy">Toothy</option><option value="smirk">Smirk</option><option value="open">Laughing</option><option value="oh">Oh!</option><option value="tongue">Tongue out</option><option value="flat">Meh</option></select></label>
-<label class="ed-p">Hair<select id="ed-hair"><option value="short">Short</option><option value="swept">Tall, swept up</option><option value="crop">Buzz</option><option value="side">Side part</option><option value="curly">Curly</option><option value="wavy">Wavy</option><option value="medwavy">Medium wavy</option><option value="long">Long</option><option value="tousled">Messy</option><option value="bald">Bald</option></select></label>
-<label class="ed-p">Hair color<input type="color" id="ed-hc"></label>
 <label class="ed-p">Beard<select id="ed-facial"><option value="">None</option><option value="stubble">Stubble</option><option value="mustache">Mustache</option><option value="goatee">Goatee</option><option value="beard">Beard</option><option value="bigbeard">Big beard</option><option value="longbeard">Long beard</option></select></label>
 <label class="ed-p">Beard color<input type="color" id="ed-fc"></label>
 <label class="wide">Glasses<select id="ed-glasses"><option value="">None</option><option value="round">Round</option><option value="rect">Rectangle</option><option value="thick">Thick frames</option><option value="sun">Sunglasses</option></select></label>
